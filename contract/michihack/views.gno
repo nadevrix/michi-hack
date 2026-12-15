@@ -160,10 +160,47 @@ func comma(b *strings.Builder, first *bool) {
 	*first = false
 }
 
-// quote is enough for JSON because mustText already rejects control characters.
+// quote writes a JSON string in plain ASCII. Query results travel inside a Go
+// string literal, whose escapes for unusual characters aren't valid JSON, so
+// one odd title could otherwise stop every reader. mustText already rejects
+// control characters.
 func quote(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	plain := true
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 || s[i] == '"' || s[i] == '\\' {
+			plain = false
+			break
+		}
+	}
+	if plain {
+		return `"` + s + `"`
+	}
+	var b strings.Builder
+	unit := func(n rune) {
+		const hex = "0123456789abcdef"
+		b.WriteString(`\u`)
+		for shift := 12; shift >= 0; shift -= 4 {
+			b.WriteByte(hex[int(n>>uint(shift))&15])
+		}
+	}
+	b.WriteByte('"')
+	for _, r := range s {
+		switch {
+		case r == '"' || r == '\\':
+			b.WriteByte('\\')
+			b.WriteByte(byte(r))
+		case r < 0x80:
+			b.WriteByte(byte(r))
+		case r < 0x10000:
+			unit(r)
+		default: // a surrogate pair
+			r -= 0x10000
+			unit(0xd800 + r>>10)
+			unit(0xdc00 + r&0x3ff)
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
 }
 
 func itoa(n int) string  { return strconv.Itoa(n) }

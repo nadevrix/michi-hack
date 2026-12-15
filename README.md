@@ -80,7 +80,7 @@ Cats are drawn twice from the same on-chain traits: as an SVG by the contract, a
 You need Go's little sibling, [Gno 1.9](https://docs.gno.land/builders/install), with its source in `~/.gno/src`, plus Node and pnpm.
 
 ```sh
-cd contract/michihack && GNOROOT=~/.gno/src gno test -v .   # 24 tests
+cd contract/michihack && GNOROOT=~/.gno/src gno test -v .   # 25 tests
 
 scripts/local-chain.sh            # local chain with 14 test wallets
 python3 scripts/seed.py           # five sample hackathons, takes about 10 minutes

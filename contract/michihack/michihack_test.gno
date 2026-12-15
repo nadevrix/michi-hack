@@ -585,6 +585,24 @@ func TestTextIsSafe(cur realm, t *testing.T) {
 	uassert.False(t, strings.Contains(Render("h/"+strconv.Itoa(h)), "<b>"))
 }
 
+func TestQuoteIsPlainJSON(cur realm, t *testing.T) {
+	for in, want := range map[string]string{
+		"plain":           `"plain"`,
+		`a "b" \`:         `"a \"b\" \\"`,
+		"ñ":               `"\u00f1"`,
+		"\U0001f639":      `"\ud83d\ude39"`,
+		"\U000e0041":      `"\udb40\udc41"`,
+		"zero\u200bwidth": `"zero\u200bwidth"`,
+	} {
+		uassert.Equal(t, want, quote(in))
+	}
+	admin = house
+	testing.SetRealm(testing.NewUserRealm(house))
+	uassert.AbortsContains(t, cur, "aren't allowed", func() {
+		CreateHack(cross(cur), "abc\u202edef", "Text that reads backwards", 0, 0, gnotUnit, time.Now().Unix()+600, 600)
+	})
+}
+
 func TestRenderNeverPanics(cur realm, t *testing.T) {
 	h, _ := fill(cur, 3)
 	id := strconv.Itoa(h)

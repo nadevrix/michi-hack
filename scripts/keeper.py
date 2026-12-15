@@ -58,17 +58,26 @@ def advance(h):
     print(time.strftime("%H:%M:%S", time.gmtime()), "UTC", h["title"], "ok" if r.returncode == 0 else (r.stderr + r.stdout)[-400:], flush=True)
 
 
+def log(*what):
+    print(time.strftime("%H:%M:%S", time.gmtime()), "UTC", *what, flush=True)
+
+
 over = set()
 while True:
     try:
-        for i in range(int(view("HackCount()").split("(")[1].split()[0])):
-            if i in over:
-                continue
+        total = int(view("HackCount()").split("(")[1].split()[0])
+    except Exception as e:  # the network comes and goes; the loop must not
+        log("retrying:", e)
+        total = 0
+    for i in range(total):
+        if i in over:
+            continue
+        try:  # trouble with one hackathon must not stop the others
             h = hack(i)
             if h["status"] in ("finished", "refunding"):
                 over.add(i)
             elif h["now"] >= (h["buildEnds"] if h["status"] == "building" else h["roundEnd"]):
                 advance(h)
-    except Exception as e:  # the network comes and goes; the loop must not
-        print(time.strftime("%H:%M:%S", time.gmtime()), "UTC retrying:", e, flush=True)
+        except Exception as e:
+            log("hackathon", i, "retrying:", e)
     time.sleep(10)

@@ -209,11 +209,13 @@ func mustRange(what string, v, min, max int64) {
 	}
 }
 
-// mustText rejects control characters, so text can't break out of its line.
+// mustText rejects control characters, so text can't break out of its line, and
+// the marks that reverse its direction, which can disguise what it says.
 func mustText(what, s string, min, max int) {
 	n := 0
 	for _, r := range s {
-		if r < 0x20 || (r >= 0x7f && r < 0xa0) || r == 0xfffd {
+		if r < 0x20 || (r >= 0x7f && r < 0xa0) || r == 0xfffd ||
+			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
 			panic(what + " contains characters that aren't allowed")
 		}
 		n++

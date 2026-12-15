@@ -83,7 +83,10 @@ export const getHacks = async () => {
   if (PREVIEW) return []
   const n = await count('HackCount()')
   const ids = Array.from({ length: Math.min(n, 30) }, (_, i) => n - 1 - i)
-  return Promise.all(ids.map(getHack))
+  // one that can't be read must not take the others down
+  const all = await Promise.allSettled(ids.map(getHack))
+  if (n > 0 && all.every((x) => x.status === 'rejected')) throw new Error('The network did not answer')
+  return all.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []))
 }
 export const getCalendar = async () => (PREVIEW ? previewCalendar() : json<Edition[]>('GetCalendar()'))
 export const getProjects = async (h: Hack) => pages(h.projects, (o) => json<Project[]>(`GetProjects(${h.id},${o},100)`))
