@@ -6,7 +6,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as chain from './chain'
 import { Laser } from './Laser'
-import { CatsPage, HackPage, Home, JudgePage, ProjectPage, type Session } from './pages'
+import { CatsPage, HackPage, Home, JudgePage, PlanetPage, ProjectPage, type Session } from './pages'
 import { Deco, LangContext, Logo, Michi, pose, useL, type Lang } from './ui'
 
 function useRoute() {
@@ -48,15 +48,15 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     <div className={`body ${home ? 'home' : ''}`}>
       <header className="top"><div className="wrap">
         <a className="brand" href="#/"><Logo />Michi Hack</a>
-        <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && page === 'hack') ? 'page' : undefined}>{text}</a>)}</nav>
+        <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
-        <button className="btn small" onClick={s.connect} disabled={!!me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>
+        {!chain.PREVIEW && <button className="btn small" onClick={s.connect} disabled={!!me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
       </div></header>
 
       <main>
         {!home && <div className="edges inner" aria-hidden="true"><Deco cat="paw" className="lurk lurk-paw a" /><Deco cat="kid" className="lurk lurk-r b" /><Deco cat="paw" className="lurk lurk-paw right c" /></div>}
         {page === 'hack' && b ? <ProjectPage hack={Number(a)} id={Number(b)} /> : page === 'hack' ? <HackPage id={Number(a)} s={s} />
-          : page === 'judge' ? <JudgePage s={s} /> : page === 'cats' ? <CatsPage s={s} /> : <Home s={s} />}
+          : page === 'planet' ? <PlanetPage kind={Number(a)} s={s} /> : page === 'judge' ? <JudgePage s={s} /> : page === 'cats' ? <CatsPage s={s} /> : <Home />}
       </main>
 
       <Laser />

@@ -1,12 +1,13 @@
 // Everything the site knows comes straight from the contract. There is no server.
 const env = import.meta.env
-export const RPC: string = env.VITE_RPC ?? 'http://127.0.0.1:26657'
-export const CHAIN: string = env.VITE_CHAIN ?? 'dev'
-export const REALM: string = env.VITE_REALM ?? 'gno.land/r/michihack/michihack'
-export const EXPLORER: string = env.VITE_GNOWEB ?? 'http://127.0.0.1:8888'
-
-/** A published site without a contract yet: it shows the planets and their dates, and sells nothing. */
+/** A published site without a contract yet: it shows the planets and their dates, sells nothing and never touches a network. */
 export const PREVIEW = env.PROD && !env.VITE_REALM
+// The local chain is only a default while developing. A visitor's own computer is never queried.
+const local = (url: string) => (env.PROD ? '' : url)
+export const RPC: string = env.VITE_RPC ?? local('http://127.0.0.1:26657')
+export const CHAIN: string = env.VITE_CHAIN ?? local('dev')
+export const REALM: string = env.VITE_REALM ?? local('gno.land/r/michihack/michihack')
+export const EXPLORER: string = env.VITE_GNOWEB ?? local('http://127.0.0.1:8888')
 
 // The same dates as upcoming() in calendar.gno.
 function previewCalendar(): Edition[] {
@@ -53,6 +54,7 @@ export type Cat = {
 export type Note = { round: number; seat: number; marks: number; text: string }
 
 async function evaluate(expr: string): Promise<string> {
+  if (!RPC || !REALM) throw new Error('The contract is not published yet')
   const res = await fetch(RPC, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

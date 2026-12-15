@@ -51,9 +51,9 @@ function usePlanets() {
 
 // ---------------------------------------------------------------- home
 
-export function Home({ s }: { s: Session }) {
+export function Home() {
   const L = useL()
-  const { data, error, reload } = useLive(async () => {
+  const { data, error } = useLive(async () => {
     const [calendar, hacks] = await Promise.all([chain.getCalendar(), chain.getHacks()])
     return { calendar, hacks, past: hacks.filter((h) => !calendar.some((e) => e.hack === h.id)) }
   }, [])
@@ -84,7 +84,7 @@ export function Home({ s }: { s: Session }) {
         <p className="lead">{L('On each one the best project wins the pot. There is always one for today, one for this week and one for this month.',
           'En cada uno, el mejor proyecto se lleva el pozo. Siempre hay una hackatón del día, una de la semana y una del mes.')}</p>
         {!data ? <State error={error} /> : (
-          <div className="planets">{data.calendar.map((e) => <PlanetCard key={e.kind} e={e} h={data.hacks.find((h) => h.id === e.hack)} s={s} done={reload} />)}</div>
+          <div className="planets">{data.calendar.map((e) => <PlanetCard key={e.kind} e={e} h={data.hacks.find((h) => h.id === e.hack)} />)}</div>
         )}
       </div></section>
       {data && data.past.length > 0 && <section className="wrap past">
@@ -113,12 +113,12 @@ export function Home({ s }: { s: Session }) {
 
 const sitters = ['sitter', 'kitten', 'stalker', 'kid']
 
-function PlanetCard({ e, h, s, done }: { e: Edition; h?: Hack; s: Session; done: () => void }) {
+function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
   const L = useL(), planet = usePlanets()[e.kind], started = Date.now() / 1000 >= e.starts
-  const price = (h ? h.price : e.price) + e.deposit
+  const to = h ? `#/hack/${h.id}` : `#/planet/${e.kind}`
   return (
     <article className={`planet ${worlds[e.kind]}`}>
-      <a className="globe" href={h ? `#/hack/${h.id}` : undefined} tabIndex={-1} aria-hidden="true">
+      <a className="globe" href={to} tabIndex={-1} aria-hidden="true">
         <img src={`./planets/${worlds[e.kind]}.webp`} alt="" draggable={false} /><Deco cat={sitters[e.kind]} className={`rider rider-${sitters[e.kind]}`} /></a>
       <h3>{planet.name}</h3>
       <p><b>{planet.format}.</b> {planet.when}</p>
@@ -128,11 +128,7 @@ function PlanetCard({ e, h, s, done }: { e: Edition; h?: Hack; s: Session; done:
         <div><dt>{started ? L('Time to enter', 'Queda para entrar') : L('Starts in', 'Empieza en')}</dt><dd><Countdown to={started ? e.buildEnds : e.starts} /></dd></div>
         <div><dt>{L('Entries close', 'Cierran entregas')}</dt><dd><When at={e.buildEnds} /></dd></div>
       </dl>
-      {h ? <a className="btn" href={`#/hack/${h.id}`}>{L('Land here', 'Aterrizar aquí')}</a> : chain.PREVIEW ? <small>{L('Tickets go on sale as soon as the contract is on Gno.land.', 'Las entradas salen a la venta en cuanto el contrato esté en Gno.land.')}</small> : (
-        <button className="btn" disabled={s.busy} onClick={async () => {
-          if (!s.me) return s.connect()
-          if (await s.act(L('Cat bought', 'Michi comprado'), 'Enter', [e.kind], price)) done()
-        }}>{L(`Land first for ${gnot(price)}`, `Aterriza primero por ${gnot(price)}`)}</button>)}
+      <a className="btn" href={to}>{L('Land here', 'Aterrizar aquí')}</a>
     </article>
   )
 }
@@ -154,10 +150,64 @@ function HackCard({ h, i }: { h: Hack; i: number }) {
   )
 }
 
+// ---------------------------------------------------------------- one planet
+
+const toBoard = () => document.getElementById('board')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+function Landing({ kind, name, about, children }: { kind: number; name: string; about?: string; children: ReactNode }) {
+  const planet = usePlanets()[kind]
+  return (
+    <header className={`landing ${worlds[kind] ?? 'ship'}`}>
+      <div className="wrap"><h1>{planet ? planet.name : name}</h1>
+        {planet ? <><p>{planet.story}</p><p><b>{name}.</b> {planet.theme}</p></> : <p>{about}</p>}
+        <div className="now">{children}</div></div>
+      {planet && <img className="globe" src={`./planets/${worlds[kind]}.webp`} alt="" />}
+      <i className="ground" /><Deco cat={['stretch', 'kid', 'loaf'][kind] ?? 'stretch'} className="castaway" />
+    </header>
+  )
+}
+
+/** A planet nobody has landed on yet: same story, hours and rules, and the first ticket. */
+export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
+  const L = useL(), planet = usePlanets()[kind], boxes = useBoxes()
+  const { data, error } = useLive(chain.getCalendar, [])
+  const e = data?.find((x) => x.kind === kind)
+  useEffect(() => { if (e && e.hack >= 0) location.replace(`#/hack/${e.hack}`) }, [e?.hack])
+  if (!planet || !e) return <div className="wrap page"><State error={error} /></div>
+  const price = e.price + e.deposit, started = Date.now() / 1000 >= e.starts
+  return (<>
+    <Landing kind={kind} name={planet.format}>
+      <button className="btn light" onClick={toBoard}>{L('See how to enter', 'Ver cómo entrar')}</button></Landing>
+    <div className="wrap page split">
+      <div>
+        <h2 className="first">{L('What to bring', 'Qué tienes que traer')}</h2>
+        <p className="lead">{L('A YouTube video of three minutes at most. The other cats will watch it on the alien TV and look for this:', 'Un video de YouTube de tres minutos como máximo. Los demás michis lo verán en la tele alienígena y buscarán esto:')}</p>
+        <div className="brief"><ul>{boxes.map((b) => <li key={b}>{b}</li>)}</ul></div>
+        <h2>{L('What you can win', 'Qué puedes ganar')}</h2>
+        <p className="lead">{L('Every ticket goes to the pot. The champion takes 70% and the other finalists share the rest.', 'Todas las entradas van al pozo. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')}</p>
+      </div>
+      <aside className="panel fur f1" id="board">
+        <Deco cat="loaf" className="sit sit-loaf" />
+        <strong className="pot">{gnot(price)}</strong>
+        <p>{L('for the first cat', 'por el primer michi')}</p>
+        <div className="clock"><span>{started ? L('Time to enter', 'Queda para entrar') : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
+        {chain.PREVIEW ? <p>{L('Tickets go on sale as soon as the contract is on Gno.land.', 'Las entradas salen a la venta en cuanto el contrato esté en Gno.land.')}</p> : (
+          <button className="btn" disabled={s.busy} onClick={async () => {
+            if (!s.me) return s.connect()
+            if (await s.act(L('Cat bought', 'Michi comprado'), 'Enter', [kind], price)) location.hash = '#/cats'
+          }}>{s.me ? L('Be the first to land', 'Aterrizar primero') : L('Connect to buy a cat', 'Conecta para comprar')}</button>)}
+        <small>{L(`${gnot(e.price)} go to the pot and aren't refunded, even if you don't submit a project. ${gnot(e.deposit)} are a deposit: you get it back if you judge every round. Each cat costs ${gnot(e.step)} more than the last.`,
+          `${gnot(e.price)} van al pozo y no se devuelven, aunque no presentes proyecto. ${gnot(e.deposit)} son una garantía: la recuperas si juzgas en todas las rondas. Cada michi cuesta ${gnot(e.step)} más que el anterior.`)}</small>
+        <Schedule h={{ ...e, projects: 0 }} />
+      </aside>
+    </div>
+  </>)
+}
+
 // ---------------------------------------------------------------- one hackathon
 
 export function HackPage({ id, s }: { id: number; s: Session }) {
-  const L = useL(), stage = useStage(), title = useTitle(), planets = usePlanets()
+  const L = useL(), stage = useStage(), title = useTitle()
   const { data, error, reload } = useLive(async () => {
     const h = await chain.getHack(id)
     const [projects, cats] = await Promise.all([chain.getProjects(h), chain.getCats(h)])
@@ -171,17 +221,13 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
   const over = due > 0 && Date.now() / 1000 >= due
   const sorted = [...projects].sort((a, b) => Number(b.champion) - Number(a.champion) || b.prize - a.prize || (a.out || 99) - (b.out || 99) || a.id - b.id)
 
-  const planet = planets[h.kind], alive = sorted.filter((p) => !p.out), out = sorted.filter((p) => p.out)
+  const alive = sorted.filter((p) => !p.out), out = sorted.filter((p) => p.out)
 
   return (<>
-    <header className={`landing ${worlds[h.kind] ?? 'ship'}`}>
-      <div className="wrap"><h1>{planet ? planet.name : h.title}</h1>
-        {planet ? <><p>{planet.story}</p><p><b>{title(h)}.</b> {planet.theme}</p></> : <p>{h.about}</p>}
-        <p className="now"><b className="pot">{gnot(h.pot)}</b>
-          <button className="btn light" onClick={() => document.getElementById('board')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{h.status === 'building' && !over ? L('Get on board', 'Subir a bordo') : L('See the details', 'Ver los detalles')}</button></p></div>
-      {planet && <img className="globe" src={`./planets/${worlds[h.kind]}.webp`} alt="" />}
-      <i className="ground" /><Deco cat={['stretch', 'kid', 'loaf'][h.kind] ?? 'stretch'} className="castaway" />
-    </header>
+    <Landing kind={h.kind} name={title(h)} about={h.about}>
+      <b className="pot">{gnot(h.pot)}</b>
+      <button className="btn light" onClick={toBoard}>{h.status === 'building' && !over ? L('Get on board', 'Subir a bordo') : L('See the details', 'Ver los detalles')}</button>
+    </Landing>
     {alive.length > 0 && <section className={`show ${worlds[h.kind] ?? 'ship'}`}>
       <h2>{h.round === 0 ? (h.projects === 1 ? L('1 project on TV', '1 proyecto en la tele') : L(`${h.projects} projects on TV`, `${h.projects} proyectos en la tele`))
         : h.status === 'finished' ? L('The finalists on TV', 'Los finalistas en la tele') : L(`${alive.length} survivors on TV`, `${alive.length} sobrevivientes en la tele`)}</h2>
@@ -491,7 +537,7 @@ function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => vo
 // ---------------------------------------------------------------- schedule
 
 /** The hours to be there, so people know them before they pay. */
-function Schedule({ h }: { h: Hack }) {
+function Schedule({ h }: { h: Pick<Hack, 'starts' | 'buildEnds' | 'slot' | 'projects'> }) {
   const L = useL()
   const rounds = h.projects <= 10 ? 1 : h.projects < 110 ? 2 : 3, hours = (s: number) => +(s / 3600).toFixed(2)
   return (
@@ -513,6 +559,7 @@ function Schedule({ h }: { h: Hack }) {
 
 function NeedWallet({ s }: { s: Session }) {
   const L = useL()
+  if (chain.PREVIEW) return <State>{L('Your cats will live here as soon as the contract is on Gno.land. Meanwhile, ', 'Tus michis vivirán aquí en cuanto el contrato esté en Gno.land. Mientras tanto, ')}<a href="#/">{L('look at the planets', 'mira los planetas')}</a>.</State>
   return (
     <div className="state">
       <Michi dna={pose(0, 1, 0, 2)} />
