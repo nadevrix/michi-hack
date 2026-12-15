@@ -1,0 +1,155 @@
+// Everything the site knows comes straight from the contract. There is no server.
+const env = import.meta.env
+export const RPC: string = env.VITE_RPC ?? 'http://127.0.0.1:26657'
+export const CHAIN: string = env.VITE_CHAIN ?? 'dev'
+export const REALM: string = env.VITE_REALM ?? 'gno.land/r/michihack/michihack'
+export const EXPLORER: string = env.VITE_GNOWEB ?? 'http://127.0.0.1:8888'
+
+/** A published site without a contract yet: it shows the planets and their dates, and sells nothing. */
+export const PREVIEW = env.PROD && !env.VITE_REALM
+
+// The same dates as upcoming() in calendar.gno.
+function previewCalendar(): Edition[] {
+  const H = 3600, D = 24 * H, now = Math.floor(Date.now() / 1000)
+  const period = (kind: number, at: number): [number, number] => {
+    const days = Math.floor(at / D), t = new Date(at * 1000), month = (m: number) => Date.UTC(t.getUTCFullYear(), m, 1) / 1000
+    if (kind === 0) return [days * D, (days + 1) * D]
+    if (kind === 1) { const monday = (days - ((days + 3) % 7)) * D; return [monday, monday + 7 * D] }
+    return [month(t.getUTCMonth()), month(t.getUTCMonth() + 1)]
+  }
+  return [[2 * H, 1, 0.1], [4 * H, 2, 0.1], [D, 5, 0.2]].map(([slot, gnots, step], kind) => {
+    let [starts, ends] = period(kind, now)
+    if (now > ends - 3 * slot - H) [starts, ends] = period(kind, ends)
+    return { kind, hack: -1, about: '', price: gnots * 1e6, step: step * 1e6, deposit: gnots * 1e6, starts, buildEnds: ends - 3 * slot, ends, slot }
+  })
+}
+
+export type Sponsor = { name: string; amount: number }
+export type Hack = {
+  id: number; title: string; about: string; organizer: string
+  status: 'building' | 'judging' | 'finished' | 'refunding'
+  price: number; basePrice: number; step: number; deposit: number; feeBps: number; pot: number
+  cats: number; projects: number; kind: number; starts: number; buildEnds: number; slot: number
+  roundStart: number; roundEnd: number; tie: number; seats: number; ballot: number
+  round: number; final: boolean; ballots: number; alive: number; champion: number; now: number
+  sponsors: Sponsor[]
+}
+/** The edition of a format that takes entries now; hack is -1 until someone opens it. */
+export type Edition = {
+  kind: number; hack: number; about: string; price: number; step: number; deposit: number
+  starts: number; buildEnds: number; ends: number; slot: number
+}
+export type Project = {
+  id: number; cat: number; dna: string; title: string; about: string
+  video: string; code: string // a YouTube id and "owner/name" on GitHub, never links
+  out: number; score: number; prize: number; champion: boolean
+}
+export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
+export type Cat = {
+  id: number; hack: number; seat: number; owner: string; dna: string; project: number
+  judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: boolean
+  lock: string; traits: Traits
+}
+export type Note = { round: number; seat: number; marks: number; text: string }
+
+async function evaluate(expr: string): Promise<string> {
+  const res = await fetch(RPC, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'abci_query',
+      params: { path: 'vm/qeval', data: btoa(`${REALM}.${expr}`), height: '0', prove: false },
+    }),
+  })
+  const base = (await res.json()).result?.response?.ResponseBase
+  if (!base?.Data) throw new Error(base?.Log?.split('\n')[0] || 'The network did not answer')
+  return new TextDecoder().decode(Uint8Array.from(atob(base.Data), (c) => c.charCodeAt(0)))
+}
+
+// Results look like ("..." string): a Go string that holds JSON.
+async function json<T>(expr: string): Promise<T> {
+  const out = await evaluate(expr)
+  return JSON.parse(JSON.parse(out.slice(1, out.lastIndexOf(' string)'))))
+}
+const count = async (expr: string) => Number((await evaluate(expr)).match(/\((\d+)/)?.[1] ?? 0)
+
+async function pages<T>(total: number, page: (offset: number) => Promise<T[]>) {
+  const offsets = Array.from({ length: Math.ceil(total / 100) }, (_, i) => i * 100)
+  return (await Promise.all(offsets.map(page))).flat()
+}
+
+export const getHack = (id: number) => json<Hack>(`GetHack(${id})`)
+export const getHacks = async () => {
+  if (PREVIEW) return []
+  const n = await count('HackCount()')
+  const ids = Array.from({ length: Math.min(n, 30) }, (_, i) => n - 1 - i)
+  return Promise.all(ids.map(getHack))
+}
+export const getCalendar = async () => (PREVIEW ? previewCalendar() : json<Edition[]>('GetCalendar()'))
+export const getProjects = async (h: Hack) => pages(h.projects, (o) => json<Project[]>(`GetProjects(${h.id},${o},100)`))
+export const getProject = (h: number, p: number) => json<Project>(`GetProject(${h},${p})`)
+export const getFeedback = (h: number, p: number) => json<Note[]>(`GetFeedback(${h},${p},0,100)`)
+export const getAssignment = (cat: number) => json<Project[]>(`GetAssignment(${cat})`)
+export const getCats = (h: Hack) => pages(h.cats, (o) => json<Cat[]>(`GetCats(${h.id},${o},100)`))
+export const getMyCats = async (owner: string) => {
+  if (!/^g1[a-z0-9]{38}$/.test(owner)) return []
+  return pages(await count('CatCount()'), (o) => json<Cat[]>(`CatsOf(address("${owner}"),${o},100)`))
+}
+
+// The contract reads traits from dna in this order; see readTraits in art.gno.
+export function traitsOf(dna: string): Traits {
+  let n = BigInt(dna)
+  const pick = (m: number) => { const v = Number(n % BigInt(m)); n /= BigInt(m); return v }
+  return { fur: pick(8), eyes: 1 + pick(3), iris: pick(6), antennae: pick(4), horns: pick(4), tentacles: pick(4), sky: pick(4) }
+}
+
+// --- wallet ---
+
+type Reply = { code: number; status: string; type: string; message: string; data: any }
+type Adena = {
+  AddEstablish(name: string): Promise<Reply>
+  GetAccount(): Promise<Reply>
+  AddNetwork(n: { chainId: string; chainName: string; rpcUrl: string }): Promise<Reply>
+  SwitchNetwork(id: string): Promise<Reply>
+  DoContract(tx: unknown): Promise<Reply>
+}
+const wallet = () => (window as unknown as { adena?: Adena }).adena
+export const hasWallet = () => !!wallet()
+
+export class Rejected extends Error {}
+
+export async function connect(): Promise<string> {
+  const w = wallet()
+  if (!w) throw new Error('no-wallet')
+  const ok = await w.AddEstablish('Michi Hack')
+  if (ok.status !== 'success' && ok.type !== 'ALREADY_CONNECTED') throw new Rejected(ok.message)
+  let acc = await w.GetAccount()
+  if (acc.data?.chainId !== CHAIN) {
+    const sw = await w.SwitchNetwork(CHAIN)
+    if (sw.type === 'UNADDED_NETWORK') {
+      await w.AddNetwork({ chainId: CHAIN, chainName: CHAIN, rpcUrl: RPC })
+      await w.SwitchNetwork(CHAIN)
+    }
+    acc = await w.GetAccount()
+  }
+  if (acc.status !== 'success') throw new Error(acc.message)
+  return acc.data.address
+}
+
+export async function call(caller: string, func: string, args: (string | number)[], send = 0): Promise<string> {
+  const r = await wallet()!.DoContract({
+    messages: [{ type: '/vm.m_call', value: { caller, send: send ? `${send}ugnot` : '', pkg_path: REALM, func, args: args.map(String) } }],
+    networkInfo: { chainId: CHAIN, rpcUrl: RPC },
+  })
+  if (r.status === 'success') return r.data?.hash ?? ''
+  if (r.type === 'TRANSACTION_REJECTED') throw new Rejected(r.message)
+  const log = JSON.stringify(r.data ?? '') + r.message
+  throw new Error(log.match(/panic: ([^\\"\n]+)/)?.[1] ?? r.message)
+}
+
+export const gnot = (u: number) => `${(u / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })} GNOT`
+export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
+
+/** Pulls the id out of any YouTube address. The contract accepts nothing else. */
+export const videoId = (s: string) => s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1] ?? (/^[\w-]{11}$/.test(s) ? s : '')
+export const repoOf = (s: string) => s.replace(/^https:\/\/(www\.)?github\.com\//, '').replace(/(\.git)?\/?$/, '')
