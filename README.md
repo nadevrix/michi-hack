@@ -87,6 +87,8 @@ python3 scripts/seed.py           # five sample hackathons, takes about 10 minut
 cd web && pnpm install && pnpm dev
 ```
 
+To publish the contract with the Adena browser wallet, run `python3 scripts/deploy_adena.py` and open http://127.0.0.1:5300. With a `gnokey` key, use `scripts/deploy.sh`.
+
 The site points to the local chain in development. A published build without `VITE_REALM` only shows the planets and their dates. For another network set `VITE_RPC`, `VITE_CHAIN`, `VITE_REALM` and `VITE_GNOWEB` (see `web/.env.example`).
 
 ## Credits
