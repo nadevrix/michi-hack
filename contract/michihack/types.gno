@@ -1,6 +1,7 @@
 package michihack
 
 import (
+	kit "gno.land/p/michihack/michikit"
 	"gno.land/p/nt/avl/v0"
 )
 
@@ -9,15 +10,14 @@ import (
 const (
 	denom = "ugnot"
 
-	projectsPerBallot = 9    // projects each judge compares in a group round
-	picksPerBallot    = 3    // how many each judge chooses, also in the final
-	finalists         = 10   // size at which the next round is the final
-	maxRunoffs        = 3    // after that, a fixed order decides
-	minProjects       = 3    // fewer submissions than this refunds everyone
-	championPct       = 70   // share of the pot for the champion
-	maxFeeBps         = 500  // the house can never take more than 5%
-	maxCats           = 5000 // per hackathon
-	maxProjects       = 500  // per hackathon; closing a round must fit in one block
+	picksPerBallot = 3    // how many each judge chooses, also in the final
+	finalists      = 10   // size at which the next round is the final
+	maxRunoffs     = 3    // after that, a fixed order decides
+	minProjects    = 3    // fewer submissions than this refunds everyone
+	championPct    = 70   // share of the pot for the champion
+	maxFeeBps      = 500  // the house can never take more than 5%
+	maxCats        = 5000 // per hackathon
+	maxProjects    = 500  // per hackathon; closing a round must fit in one block
 
 	criteria = 6 // boxes in the judge's notebook, see Judge
 
@@ -84,7 +84,7 @@ type hack struct {
 	safe       []byte // projects already through while others play a runoff
 	seats      int    // how many of the projects being voted go through
 	finalists  []byte
-	draw       draw
+	draw       kit.Draw
 
 	champion int   // project id, -1 until there is one
 	feeDue   int64 // waiting to be withdrawn by the house

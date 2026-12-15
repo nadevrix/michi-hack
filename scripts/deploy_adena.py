@@ -8,14 +8,20 @@ Adena to sign; it never sees a key. Paths on mainnet are permanent: testnet firs
 """
 import http.server, json, os
 
-SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contract", "michihack")
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contract")
+# The library goes first: the contract imports it. @ADDR@ becomes the signer.
+PACKAGES = [("michikit", "gno.land/p/@ADDR@/michikit"), ("michihack", "gno.land/r/@ADDR@/michihack")]
 
 
-def files():
-    names = sorted(f for f in os.listdir(SRC) if f.endswith(".gno") and not f.endswith("_test.gno"))
-    out = [{"name": n, "body": open(os.path.join(SRC, n)).read()} for n in names]
-    out.append({"name": "gnomod.toml", "body": 'module = "@PATH@"\ngno = "0.9"\n'})
-    return sorted(out, key=lambda f: f["name"])
+def packages():
+    out = []
+    for name, path in PACKAGES:
+        folder = os.path.join(SRC, name)
+        files = [{"name": n, "body": open(os.path.join(folder, n)).read().replace("gno.land/p/michihack/michikit", PACKAGES[0][1])}
+                 for n in os.listdir(folder) if n.endswith(".gno") and not n.endswith("_test.gno")]
+        files.append({"name": "gnomod.toml", "body": f'module = "{path}"\ngno = "0.9"\n'})
+        out.append({"name": name, "path": path, "files": sorted(files, key=lambda f: f["name"])})
+    return out
 
 
 PAGE = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -28,7 +34,7 @@ label{display:block;margin:.3rem 0}code{word-break:break-all;background:#fff;pad
 <label><input type="radio" name="net" value="gnoland-1"> Mainnet (GNOT de verdad, para siempre)</label>
 <p><button id="go">Publicar con Adena</button></p><div id="log">Listo para empezar.</div>
 <script>
-const FILES = @FILES@
+const PACKAGES = @PACKAGES@
 const NETS = {
   'onyx-1': { chainName: 'Onyx', rpcUrl: 'https://rpc.onyx.testnets.gno.land', web: 'https://onyx.testnets.gno.land' },
   'gnoland-1': { chainName: 'Gno.land', rpcUrl: 'https://rpc.gno.land', web: 'https://gno.land' },
@@ -52,15 +58,15 @@ document.getElementById('go').onclick = async (e) => {
     }
     if (acc.status !== 'success') throw Error(acc.message)
     if (acc.data.chainId !== chainId) throw Error('Adena sigue en otra red: ' + acc.data.chainId)
-    const creator = acc.data.address, path = 'gno.land/r/' + creator + '/michihack'
+    const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[1].path)
     log('Revisa y aprueba en Adena.\\n\\nSe publicará en:\\n' + path)
     const r = await w.DoContract({
-      messages: [{ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: '25000000ugnot',
-        package: { name: 'michihack', path, files: FILES.map((f) => ({ ...f, body: f.body.replace('@PATH@', path) })) } } }],
+      messages: PACKAGES.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: '25000000ugnot',
+        package: { name: p.name, path: mine(p.path), files: p.files.map((f) => ({ name: f.name, body: mine(f.body) })) } } })),
       networkInfo: { chainId, rpcUrl: net.rpcUrl },
     })
     if (r.status !== 'success') throw Error(r.message + '\\n' + JSON.stringify(r.data ?? '').slice(0, 1200))
-    log('¡Publicado! 🎉\\n\\nCopia esto y pásamelo:\\n' + path + '\\n\\nVer: ' + net.web + path.replace('gno.land', ''))
+    log('¡Enviado! 🎉 Ahora la red lo revisa antes de activarlo.\\n\\nCopia esto y pásamelo:\\n' + path)
   } catch (err) { log('No se publicó.\\n\\n' + err.message) } finally { e.target.disabled = false }
 }
 </script></html>"""
@@ -71,8 +77,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        data = json.dumps(files()).replace("<", "\\u003c")
-        body = PAGE.replace("@FILES@", data, 1).encode()
+        data = json.dumps(packages()).replace("<", "\\u003c")
+        body = PAGE.replace("@PACKAGES@", data, 1).encode()
         self.send_response(200 if self.path == "/" else 404)
         self.send_header("content-type", "text/html; charset=utf-8")
         self.end_headers()

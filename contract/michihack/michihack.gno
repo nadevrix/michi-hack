@@ -9,9 +9,9 @@ import (
 	"chain/banker"
 	"chain/runtime/unsafe"
 	"strconv"
-	"strings"
 	"time"
 
+	kit "gno.land/p/michihack/michikit"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/grc721/v0"
 	"gno.land/p/nt/seqid/v0"
@@ -108,8 +108,12 @@ func Submit(cur realm, catID int, title, about, video, code string) int {
 	mustBuilding(h)
 	mustText("title", title, 3, 60)
 	mustText("about", about, 20, 600)
-	mustVideo(video)
-	mustCode(code)
+	if !kit.IsVideo(video) {
+		panic("video must be the 11 characters that identify a YouTube video")
+	}
+	if code != "" && !kit.IsRepo(code) {
+		panic("code must be a GitHub repository, written as owner/name")
+	}
 
 	var p *project
 	if c.project >= 0 {
@@ -209,49 +213,11 @@ func mustRange(what string, v, min, max int64) {
 	}
 }
 
-// mustText rejects control characters, so text can't break out of its line, and
-// the marks that reverse its direction, which can disguise what it says.
 func mustText(what, s string, min, max int) {
-	n := 0
-	for _, r := range s {
-		if r < 0x20 || (r >= 0x7f && r < 0xa0) || r == 0xfffd ||
-			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
-			panic(what + " contains characters that aren't allowed")
-		}
-		n++
-	}
-	if n < min || n > max || strings.TrimSpace(s) != s {
+	if !kit.CleanText(s, min, max) {
 		panic(what + " must have between " + strconv.Itoa(min) + " and " + strconv.Itoa(max) +
-			" characters, without spaces at the ends")
+			" plain characters, without spaces at the ends")
 	}
-}
-
-func mustVideo(id string) {
-	if len(id) != 11 || !only(id, "-_") {
-		panic("video must be the 11 characters that identify a YouTube video")
-	}
-}
-
-func mustCode(repo string) {
-	if repo == "" {
-		return
-	}
-	owner, name, ok := strings.Cut(repo, "/")
-	if !ok || owner == "" || len(owner) > 39 || !only(owner, "-") ||
-		name == "" || len(name) > 100 || !only(name, "-_.") || name == "." || name == ".." {
-		panic("code must be a GitHub repository, written as owner/name")
-	}
-}
-
-// only tells whether s has nothing but ASCII letters, digits and the extras.
-func only(s, extras string) bool {
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') && strings.IndexByte(extras, c) < 0 {
-			return false
-		}
-	}
-	return true
 }
 
 func newTree() *avl.Tree { return avl.NewTree() }

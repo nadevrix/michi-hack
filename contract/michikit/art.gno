@@ -1,7 +1,9 @@
-package michihack
+// Package michikit holds the pure pieces of Michi Hack: the drawing of the
+// cats, the draw that spreads projects among judges, and text checks. It keeps
+// no state, so any realm can import it.
+package michikit
 
 import (
-	"encoding/base64"
 	"strconv"
 	"strings"
 )
@@ -9,7 +11,8 @@ import (
 // Every cat is drawn by the contract from its dna. Traits are looks only:
 // no trait gives an advantage when judging.
 
-type traits struct {
+// Traits describes how a cat looks.
+type Traits struct {
 	Fur, Eyes, Iris, Antennae, Horns, Tentacles, Sky int
 }
 
@@ -40,52 +43,22 @@ var (
 	skyCenter   = []string{"#2b2350", "#5b2a78", "#12566b", "#7a2638"}
 )
 
-func readTraits(dna uint64) traits {
+// TraitsOf reads the traits from a dna.
+func TraitsOf(dna uint64) Traits {
 	pick := func(n int) int {
 		v := int(dna % uint64(n))
 		dna /= uint64(n)
 		return v
 	}
-	return traits{
+	return Traits{
 		Fur: pick(8), Eyes: 1 + pick(3), Iris: pick(6), Antennae: pick(4),
 		Horns: pick(4), Tentacles: pick(4), Sky: pick(4),
 	}
 }
 
-// looks is how many cats can be told apart without their sky: fur, eyes, iris,
-// antennae, horns and tentacles. Those traits depend only on dna % looks, so a
-// bit per look is enough to never repeat one.
-const looks = 8 * 3 * 6 * 4 * 4 * 4
-
-var (
-	taken     = make([]byte, looks/8)
-	takenLook int
-)
-
-// uniqueLook returns the first free look from dna on and marks it as taken.
-// Once all of them exist, which takes 9,216 cats, looks start to repeat and
-// only the number tells two cats apart.
-func uniqueLook(dna uint64) uint64 {
-	if takenLook == looks {
-		return dna
-	}
-	for {
-		i := dna % looks
-		if taken[i/8]&(1<<(i%8)) == 0 {
-			taken[i/8] |= 1 << (i % 8)
-			takenLook++
-			return dna
-		}
-		dna++
-	}
-}
-
-func catImage(c *cat) string {
-	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(drawCat(c.dna, c.crown)))
-}
-
-func drawCat(dna uint64, crown bool) string {
-	t := readTraits(dna)
+// DrawCat returns the cat as an SVG.
+func DrawCat(dna uint64, crown bool) string {
+	t := TraitsOf(dna)
 	f := furs[t.Fur]
 	var b strings.Builder
 	w := func(parts ...string) {
@@ -106,7 +79,7 @@ func drawCat(dna uint64, crown bool) string {
 		`"/></radialGradient><radialGradient id="s"><stop offset="0" stop-color="`, skyCenter[t.Sky], `"/><stop offset="1" stop-color="#0e0b1f"/></radialGradient></defs>`,
 		`<rect width="400" height="400" fill="url(#s)"/>`)
 	for i := 0; i < 14; i++ {
-		v := mix(dna + uint64(i))
+		v := Mix(dna + uint64(i))
 		oval(int(v%400), int((v>>16)%400), 1+int((v>>32)%2), 1+int((v>>32)%2), "#ffffff99")
 	}
 
@@ -167,4 +140,15 @@ func drawCat(dna uint64, crown bool) string {
 	}
 	w(`</svg>`)
 	return b.String()
+}
+
+// Looks is how many cats can be told apart without their sky: fur, eyes, iris,
+// antennae, horns and tentacles. Those traits depend only on dna % Looks.
+const Looks = 8 * 3 * 6 * 4 * 4 * 4
+
+// Table describes the traits in Markdown.
+func (t Traits) Table() string {
+	return "| Trait | |\n|---|---|\n| Fur | " + furs[t.Fur].name + " |\n| Eyes | " + strconv.Itoa(t.Eyes) + ", " + irisNames[t.Iris] +
+		" |\n| Antennae | " + antennaNames[t.Antennae] + " |\n| Horns | " + hornNames[t.Horns] +
+		" |\n| Tentacles | " + tentNames[t.Tentacles] + " |\n| Sky | " + skyNames[t.Sky] + " |\n"
 }

@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	kit "gno.land/p/michihack/michikit"
 )
 
 // Read-only JSON for the website and for anyone building on top.
@@ -20,8 +22,8 @@ func GetHack(id int) string {
 	}
 	var b strings.Builder
 	b.WriteString(`{"id":` + itoa(h.id) +
-		`,"title":` + quote(title) + `,"about":` + quote(about) +
-		`,"organizer":` + quote(h.organizer.String()) +
+		`,"title":` + kit.Quote(title) + `,"about":` + kit.Quote(about) +
+		`,"organizer":` + kit.Quote(h.organizer.String()) +
 		`,"status":"` + h.status.String() +
 		`","price":` + i64(h.priceNow()) + `,"basePrice":` + i64(h.price) + `,"step":` + i64(h.step) +
 		`,"deposit":` + i64(h.deposit) + `,"feeBps":` + i64(h.feeBps) + `,"pot":` + i64(h.pot) +
@@ -36,7 +38,7 @@ func GetHack(id int) string {
 	h.sponsors.IterateByOffset(0, 50, func(_ string, v any) bool {
 		s := v.(*sponsor)
 		comma(&b, &first)
-		b.WriteString(`{"name":` + quote(s.name) + `,"amount":` + i64(s.amount) + `}`)
+		b.WriteString(`{"name":` + kit.Quote(s.name) + `,"amount":` + i64(s.amount) + `}`)
 		return false
 	})
 	b.WriteString(`]}`)
@@ -104,7 +106,7 @@ func GetFeedback(hackID, projectID, offset, limit int) string {
 		seen := 0
 		h.eachNote(projectID, func(round, seat, marks int, text string) bool {
 			if seen++; seen > offset {
-				add(`{"round":` + itoa(round) + `,"seat":` + itoa(seat) + `,"marks":` + itoa(marks) + `,"text":` + quote(text) + `}`)
+				add(`{"round":` + itoa(round) + `,"seat":` + itoa(seat) + `,"marks":` + itoa(marks) + `,"text":` + kit.Quote(text) + `}`)
 			}
 			return seen >= offset+n
 		})
@@ -118,20 +120,20 @@ func (h *hack) projectJSON(p *project) string {
 	}
 	c := mustCat(p.catID)
 	return `{"id":` + itoa(p.id) + `,"cat":` + itoa(p.catID) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
-		`","title":` + quote(title) + `,"about":` + quote(about) +
-		`,"video":` + quote(video) + `,"code":` + quote(code) +
+		`","title":` + kit.Quote(title) + `,"about":` + kit.Quote(about) +
+		`,"video":` + kit.Quote(video) + `,"code":` + kit.Quote(code) +
 		`,"out":` + itoa(p.out) + `,"score":` + itoa(p.score) +
 		`,"prize":` + i64(c.prize) + `,"champion":` + strconv.FormatBool(p.id == h.champion) + `}`
 }
 
 func (c *cat) json() string {
 	h := mustHack(c.hackID)
-	t := readTraits(c.dna)
+	t := kit.TraitsOf(c.dna)
 	return `{"id":` + itoa(c.id) + `,"hack":` + itoa(c.hackID) + `,"seat":` + itoa(c.seat) +
-		`,"owner":` + quote(ownerOf(c.id).String()) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
+		`,"owner":` + kit.Quote(ownerOf(c.id).String()) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
 		`","project":` + itoa(c.project) + `,"judged":` + itoa(c.judged) + `,"voted":` + itoa(c.voted) +
 		`,"prize":` + i64(c.prize) + `,"due":` + i64(c.due(h)) + `,"claimed":` + strconv.FormatBool(c.claimed) +
-		`,"crown":` + strconv.FormatBool(c.crown) + `,"lock":` + quote(c.lockReason()) +
+		`,"crown":` + strconv.FormatBool(c.crown) + `,"lock":` + kit.Quote(c.lockReason()) +
 		`,"traits":{"fur":` + itoa(t.Fur) + `,"eyes":` + itoa(t.Eyes) + `,"iris":` + itoa(t.Iris) +
 		`,"antennae":` + itoa(t.Antennae) + `,"horns":` + itoa(t.Horns) + `,"tentacles":` + itoa(t.Tentacles) +
 		`,"sky":` + itoa(t.Sky) + `}}`
@@ -158,49 +160,6 @@ func comma(b *strings.Builder, first *bool) {
 		b.WriteByte(',')
 	}
 	*first = false
-}
-
-// quote writes a JSON string in plain ASCII. Query results travel inside a Go
-// string literal, whose escapes for unusual characters aren't valid JSON, so
-// one odd title could otherwise stop every reader. mustText already rejects
-// control characters.
-func quote(s string) string {
-	plain := true
-	for i := 0; i < len(s); i++ {
-		if s[i] >= 0x80 || s[i] == '"' || s[i] == '\\' {
-			plain = false
-			break
-		}
-	}
-	if plain {
-		return `"` + s + `"`
-	}
-	var b strings.Builder
-	unit := func(n rune) {
-		const hex = "0123456789abcdef"
-		b.WriteString(`\u`)
-		for shift := 12; shift >= 0; shift -= 4 {
-			b.WriteByte(hex[int(n>>uint(shift))&15])
-		}
-	}
-	b.WriteByte('"')
-	for _, r := range s {
-		switch {
-		case r == '"' || r == '\\':
-			b.WriteByte('\\')
-			b.WriteByte(byte(r))
-		case r < 0x80:
-			b.WriteByte(byte(r))
-		case r < 0x10000:
-			unit(r)
-		default: // a surrogate pair
-			r -= 0x10000
-			unit(0xd800 + r>>10)
-			unit(0xdc00 + r&0x3ff)
-		}
-	}
-	b.WriteByte('"')
-	return b.String()
 }
 
 func itoa(n int) string  { return strconv.Itoa(n) }

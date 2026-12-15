@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	kit "gno.land/p/michihack/michikit"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 )
@@ -181,18 +182,18 @@ func TestFullHackathon(cur realm, t *testing.T) {
 
 func TestDrawIsFair(cur realm, t *testing.T) {
 	for _, n := range []int{11, 12, 25, 60, 97, 100} {
-		d := newDraw(n, newRng("test"+strconv.Itoa(n)))
+		d := kit.NewDraw(n, newRng("test"+strconv.Itoa(n)).next)
 		seen := make([]int, n)
 		for seat := 0; seat < n; seat++ {
 			mine := map[int]bool{}
-			for _, p := range d.positions(seat) {
+			for _, p := range d.Positions(seat) {
 				mine[p] = true
 				seen[p]++
 			}
-			uassert.Equal(t, projectsPerBallot, len(mine), "a judge got a repeated project")
+			uassert.Equal(t, kit.Seats, len(mine), "a judge got a repeated project")
 		}
 		for _, s := range seen {
-			uassert.Equal(t, projectsPerBallot, s, "every project must be seen equally")
+			uassert.Equal(t, kit.Seats, s, "every project must be seen equally")
 		}
 	}
 }
@@ -577,7 +578,7 @@ func TestTextIsSafe(cur realm, t *testing.T) {
 			Submit(cross(cur), c, "Title", "Something useful for everyone", video(1), bad)
 		})
 	}
-	uassert.AbortsContains(t, cur, "title contains characters", func() {
+	uassert.AbortsContains(t, cur, "title must have", func() {
 		Submit(cross(cur), c, "Two\nlines", "Something useful for everyone", video(99), "a/x")
 	})
 	Submit(cross(cur), c, `A "quoted" \ <b>name</b>`, "Something useful for everyone", video(99), "a/x")
@@ -594,11 +595,11 @@ func TestQuoteIsPlainJSON(cur realm, t *testing.T) {
 		"\U000e0041":      `"\udb40\udc41"`,
 		"zero\u200bwidth": `"zero\u200bwidth"`,
 	} {
-		uassert.Equal(t, want, quote(in))
+		uassert.Equal(t, want, kit.Quote(in))
 	}
 	admin = house
 	testing.SetRealm(testing.NewUserRealm(house))
-	uassert.AbortsContains(t, cur, "aren't allowed", func() {
+	uassert.AbortsContains(t, cur, "title must have", func() {
 		CreateHack(cross(cur), "abc\u202edef", "Text that reads backwards", 0, 0, gnotUnit, time.Now().Unix()+600, 600)
 	})
 }
@@ -618,7 +619,7 @@ func TestRenderNeverPanics(cur realm, t *testing.T) {
 func TestDrawings(cur realm, t *testing.T) {
 	seen := map[string]bool{}
 	for i := uint64(0); i < 40; i++ {
-		s := drawCat(mix(i+1), i%2 == 0)
+		s := kit.DrawCat(kit.Mix(i+1), i%2 == 0)
 		uassert.True(t, strings.HasPrefix(s, "<svg") && strings.HasSuffix(s, "</svg>"))
 		seen[s] = true
 	}
@@ -679,19 +680,19 @@ func TestNoVideoTwice(cur realm, t *testing.T) {
 }
 
 func TestNoTwoCatsLookAlike(cur realm, t *testing.T) {
-	taken, takenLook = make([]byte, looks/8), 0
-	seen := map[traits]bool{}
+	taken, takenLook = make([]byte, kit.Looks/8), 0
+	seen := map[kit.Traits]bool{}
 	for i := 0; i < 300; i++ {
 		// the worst case: everyone draws the same number
-		x := readTraits(uniqueLook(12345))
+		x := kit.TraitsOf(uniqueLook(12345))
 		x.Sky = 0
 		uassert.False(t, seen[x])
 		seen[x] = true
 	}
-	for i := uint64(0); i < looks; i++ {
+	for i := uint64(0); i < kit.Looks; i++ {
 		uniqueLook(i)
 	}
-	uassert.Equal(t, looks, takenLook)
+	uassert.Equal(t, kit.Looks, takenLook)
 	uniqueLook(5) // all taken: it must not hang
-	taken, takenLook = make([]byte, looks/8), 0
+	taken, takenLook = make([]byte, kit.Looks/8), 0
 }

@@ -17,4 +17,4 @@ while [ $i -lt 14 ]; do
   i=$((i+1))
 done
 cd "$ROOT/contract/michihack"
-exec gnodev local $ACCOUNTS -no-watch -empty-blocks .
+exec gnodev local $ACCOUNTS -no-watch -empty-blocks ../michikit .

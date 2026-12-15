@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	kit "gno.land/p/michihack/michikit"
 )
 
 // Judge records one cat's vote in the ballot that is open.
@@ -167,7 +169,7 @@ func (h *hack) openBallot(ids []int, from, to int64) {
 	h.ballots = 0
 	h.alive = packIDs(ids)
 	if len(ids) > finalists {
-		h.draw = newDraw(len(ids), newRng(pad(h.id)+"|"+strconv.Itoa(h.ballot)))
+		h.draw = kit.NewDraw(len(ids), newRng(pad(h.id)+"|"+strconv.Itoa(h.ballot)).next)
 	}
 }
 
@@ -192,7 +194,7 @@ func (h *hack) assignment(c *cat) []int {
 		}
 		return out
 	}
-	for _, pos := range h.draw.positions(c.seat) {
+	for _, pos := range h.draw.Positions(c.seat) {
 		if id := aliveAt(h.alive, pos); id != c.project {
 			out = append(out, id)
 		}

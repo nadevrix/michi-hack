@@ -68,7 +68,8 @@ Each format reserves three slots: two group rounds and the final. Up to 10 proje
 ## Layout
 
 ```
-contract/michihack   the realm: entry, judging, payouts, NFT, on-chain art, gnoweb pages, tests
+contract/michihack   the realm: calendar, entry, judging, payouts, NFT, gnoweb pages, tests
+contract/michikit    a stateless library: cat drawings, the fair draw, text checks, JSON quoting
 web                  the site (Vite and React). It reads the chain directly; there is no server
 scripts              local chain, sample data and deployment
 ```

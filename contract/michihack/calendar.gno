@@ -4,6 +4,8 @@ import (
 	"chain"
 	"strconv"
 	"time"
+
+	kit "gno.land/p/michihack/michikit"
 )
 
 // The calendar. Three hackathons repeat forever, at hours nobody can move:
@@ -155,7 +157,7 @@ func GetCalendar() string {
 			if f.starts == starts {
 				id = f.last
 			}
-			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + quote(f.about) +
+			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + kit.Quote(f.about) +
 				`,"price":` + i64(f.price) + `,"step":` + i64(f.step) + `,"deposit":` + i64(f.deposit) +
 				`,"starts":` + i64(starts) + `,"buildEnds":` + i64(buildEnds) + `,"ends":` + i64(ends) +
 				`,"slot":` + i64(f.slot) + `}`)

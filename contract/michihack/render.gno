@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	kit "gno.land/p/michihack/michikit"
 	"gno.land/p/nt/markdown/sanitize/v0"
 )
 
@@ -189,13 +190,11 @@ func (h *hack) renderProject(p *project) string {
 }
 
 func (c *cat) render() string {
-	t := readTraits(c.dna)
+	t := kit.TraitsOf(c.dna)
 	h := mustHack(c.hackID)
 	out := "# Cat " + itoa(c.id) + "\n\n![Cat " + itoa(c.id) + "](" + catImage(c) + ")\n\n" +
 		"Owner: " + ownerOf(c.id).String() + "\n\n" +
-		"| Trait | |\n|---|---|\n| Fur | " + furs[t.Fur].name + " |\n| Eyes | " + itoa(t.Eyes) + ", " + irisNames[t.Iris] +
-		" |\n| Antennae | " + antennaNames[t.Antennae] + " |\n| Horns | " + hornNames[t.Horns] +
-		" |\n| Tentacles | " + tentNames[t.Tentacles] + " |\n| Sky | " + skyNames[t.Sky] + " |\n\n"
+		t.Table() + "\n"
 	if !h.hidden {
 		out += "Ticket to [" + sanitize.InlineText(h.title) + "](" + home() + ":h/" + itoa(h.id) + ").\n"
 	}
