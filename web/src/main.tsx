@@ -9,7 +9,7 @@ import { Laser } from './Laser'
 import { Practice } from './Practice'
 import { CatsPage, HackPage, Home, JudgePage, PlanetPage, ProjectPage, type Session } from './pages'
 import { ShopPage } from './Shop'
-import { LangContext, Logo, Michi, pose, useL, useProblem, type Lang } from './ui'
+import { LangContext, Logo, Michi, pose, State, useL, useProblem, useReconnecting, type Lang } from './ui'
 
 function useRoute() {
   const [hash, set] = useState(location.hash)
@@ -25,11 +25,17 @@ function useRoute() {
 const memory = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window */ } },
+  drop: (k: string) => { try { localStorage.removeItem(k) } catch { /* private window */ } },
 }
+/** Practice and each contract remember their own wallet. */
+const CONNECTED = `michi:${chain.SPACE}:connected`
+/** A wallet popup closed in a way Adena never reports must not lock the page. */
+const PATIENCE = 120_000
+const id = (s?: string) => (s !== undefined && /^\d+$/.test(s) ? Number(s) : undefined)
 
 function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const L = useL(), problem = useProblem()
-  const [page, a, b] = useRoute()
+  const [page, a, b, extra] = useRoute(), reconnecting = useReconnecting()
   const [me, setMe] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ text: string; bad?: boolean }>()
@@ -39,24 +45,36 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     me, busy,
     connect: () => {
       if (!chain.hasWallet()) { location.hash = '#/cats'; return }
-      chain.connect().then((who) => { setMe(who); memory.set('connected', '1') }, (e) => !(e instanceof chain.Rejected) && setToast({ text: problem(e.message), bad: true }))
+      chain.connect().then((who) => { setMe(who); memory.set(CONNECTED, '1') }, (e) => {
+        memory.drop(CONNECTED)
+        if (!(e instanceof chain.Rejected)) setToast({ text: problem(e.message), bad: true })
+      })
     },
     act: async (what, func, args, send) => {
       setBusy(true)
-      try { await chain.call(me!, func, args, send); setToast({ text: what }); return true }
-      catch (e) {
-        if (!(e instanceof chain.Rejected)) setToast({ text: problem((e as Error).message), bad: true })
+      let wait = 0
+      try {
+        await Promise.race([chain.call(me!, func, args, send), new Promise((_, no) => { wait = setTimeout(() => no(new Error('timeout')), PATIENCE) })])
+        setToast({ text: what })
+        chain.forget()
+        dispatchEvent(new Event('michi:reload'))
+        return true
+      } catch (e) {
+        const message = (e as Error).message
+        if (!(e instanceof chain.Rejected)) setToast({ text: problem(message), bad: message !== 'timeout' })
         return false
-      } finally { setBusy(false) }
+      } finally { // the page redraws under the pointer: a second click must not land on the next button
+        clearTimeout(wait); setTimeout(() => setBusy(false), 700)
+      }
     },
   }
   // Come back connected after a reload, and follow the account chosen in Adena,
   // which puts itself in the page a moment after it loads.
   useEffect(() => {
     const t = setTimeout(() => {
-      const follow = () => { chain.connect().then(setMe, () => setMe(undefined)) }
-      if (memory.get('connected') && chain.hasWallet()) follow()
-      chain.onWalletChange(() => memory.get('connected') && follow())
+      const follow = () => { chain.connect().then(setMe, () => { setMe(undefined); memory.drop(CONNECTED) }) }
+      if (memory.get(CONNECTED) && chain.hasWallet()) follow()
+      chain.onWalletChange(() => memory.get(CONNECTED) && follow())
     }, 600)
     return () => clearTimeout(t)
   }, [])
@@ -70,17 +88,24 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       <header className="top"><div className="wrap">
         <a className="brand" href="#/"><Logo />Michi Hack</a>
         <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
-        <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
+        <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('ES: cambiar a español', 'EN: switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
         <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{skin && <Michi dna={skin.dna} crown={skin.crown} />}{me ? (chain.PREVIEW ? L('Practicing', 'Practicando') : chain.short(me)) : chain.PREVIEW ? L('Practice', 'Practicar') : L('Connect', 'Conectar')}</button>
       </div></header>
 
       <main>
-        {page === 'hack' && b ? <ProjectPage hack={Number(a)} id={Number(b)} /> : page === 'hack' ? <HackPage id={Number(a)} s={s} />
-          : page === 'planet' ? <PlanetPage kind={Number(a)} s={s} /> : page === 'judge' ? <JudgePage s={s} /> : page === 'cats' ? <CatsPage s={s} /> : page === 'shop' && chain.hasShop ? <ShopPage s={s} /> : <Home />}
+        {chain.MISCONFIGURED ? <div className="wrap page"><State error="misconfigured" /></div>
+          : !page ? <Home />
+          : page === 'hack' && id(a) !== undefined && id(b) !== undefined && extra === undefined ? <ProjectPage hack={id(a)!} id={id(b)!} />
+          : page === 'hack' && id(a) !== undefined && b === undefined ? <HackPage id={id(a)!} s={s} />
+          : page === 'planet' && id(a) !== undefined && b === undefined ? <PlanetPage kind={id(a)!} s={s} />
+          : page === 'judge' && a === undefined ? <JudgePage s={s} /> : page === 'cats' && a === undefined ? <CatsPage s={s} />
+          : page === 'shop' && a === undefined && chain.hasShop ? <ShopPage s={s} />
+          : <div className="wrap page"><State error="not found" /></div>}
       </main>
 
       <Laser />
       {chain.PREVIEW && <Practice start={me ? undefined : s.connect} />}
+      {reconnecting && <p className="reconnecting" role="status">{L('Reconnecting…', 'Reconectando…')}</p>}
       {toast && <div className={`toast ${toast.bad ? 'bad' : ''}`} role="status"><Michi dna={pose(toast.bad ? 6 : 0, toast.bad ? 1 : 2, 0)} />{toast.text}</div>}
     </div>
   )

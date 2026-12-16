@@ -12,16 +12,19 @@ export function Practice({ start }: { start?: () => void }) {
     return () => removeEventListener('michi:reload', on)
   }, [])
   const room = practice.playing()
+  // phones get the short words, so the bar stays one row and covers nothing
+  const say = (long: string, short: string) => <><span className="long">{long}</span><span className="short">{short}</span></>
   return (
     <aside className="practice" aria-label={L('Practice mode', 'Modo práctica')}>
-      <p><b>{L('Practice mode', 'Modo práctica')}</b> {L('Pretend money and invented rivals.', 'Dinero de mentira y rivales inventados.')}</p>
+      <p><b>{say(L('Practice mode', 'Modo práctica'), L('Practice', 'Práctica'))}</b> <span className="long">{L('Pretend money and invented rivals.', 'Dinero de mentira y rivales inventados.')}</span></p>
       {start ? <button className="btn" onClick={start}>{L('Try it free, no wallet', 'Probar gratis, sin billetera')}</button> : <>
       <b>{gnot(practice.balance())}</b>
-      <button className="btn" onClick={practice.fund}>{L('Get 100 GNOT free', 'Fondeo gratis, 100 GNOT')}</button>
-      {room && <button className="btn" onClick={() => { location.hash = practice.skip() }}>{room.status === 'building' ? L('Skip to the voting', 'Adelantar a la votación') : practice.pendingVote(room) ? L('Count without my vote', 'Contar sin mi voto') : L('Skip to the count', 'Adelantar al conteo')}</button>}
-      <button className="btn ghost" onClick={practice.reset}>{L('Start over', 'Empezar de cero')}</button>
+      <button className="btn" onClick={practice.fund} aria-label={L('Get 100 GNOT free', 'Fondeo gratis, 100 GNOT')}>{say(L('Get 100 GNOT free', 'Fondeo gratis, 100 GNOT'), '+100')}</button>
+      {room && <button className="btn" onClick={() => { location.hash = practice.skip() }}>{room.status === 'building' ? say(L('Skip to the voting', 'Adelantar a la votación'), L('Vote now', 'Votar ya'))
+        : practice.pendingVote(room) ? say(L('Count without my vote', 'Contar sin mi voto'), L('Count', 'Contar')) : say(L('Skip to the count', 'Adelantar al conteo'), L('Count', 'Contar'))}</button>}
+      <button className="btn ghost" onClick={practice.reset}>{say(L('Start over', 'Empezar de cero'), L('Reset', 'Reiniciar'))}</button>
       </>}
-      {LIVE && <a href="./#/">{L('Leave practice', 'Salir de la práctica')}</a>}
+      {LIVE && <a href="./#/">{say(L('Leave practice', 'Salir de la práctica'), L('Leave', 'Salir'))}</a>}
     </aside>
   )
 }

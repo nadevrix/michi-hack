@@ -42,7 +42,7 @@ export function Laser() {
       <span className="chaser" ref={cat} aria-hidden="true"><img src="./cats/stretch.webp" alt="" /></span>
       <div className="wrap foot">
         <p>{L('He has never caught it. Keep building anyway.', 'Nunca lo ha atrapado. Igual, sigue creando.')}</p>
-        <p>{!PREVIEW && <a href={`${EXPLORER}/${REALM.replace(/^gno\.land\//, '')}`}>{L('Contract', 'Contrato')}</a>}<a href="https://github.com/nadevrix/michi-hack">{L('Source code', 'Código abierto')}</a><a href="./credits.html">{L('Photo credits', 'Créditos de las fotos')}</a></p>
+        <p>{!PREVIEW && <a href={`${EXPLORER}/${REALM.replace(/^gno\.land\//, '')}`}>{L('Contract', 'Contrato')}</a>}<a href="https://github.com/nadevrix/michi-hack">{L('Source code', 'Código abierto')}</a><a href="./credits.html">{L('Photo credits', 'Créditos de las fotos')}</a><a href="./terms.html">{L('Terms', 'Términos')}</a><a href="./privacy.html">{L('Privacy', 'Privacidad')}</a></p>
       </div>
     </footer>
   )

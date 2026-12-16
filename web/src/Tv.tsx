@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { crownOf, type Project } from './chain'
-import { Michi, useL } from './ui'
+import { Michi, useL, useShown } from './ui'
 
 /** The boxes in the notebook. Their order is the contract's: box i is bit i. */
 export const useBoxes = () => {
@@ -21,7 +21,7 @@ export const useBoxes = () => {
  * cookie is set, until someone presses play.
  */
 export function Tv({ p, kind = -1, step, sign, children }: { p: Project; kind?: number; step?: (by: number) => void; sign?: ReactNode; children?: ReactNode }) {
-  const L = useL()
+  const L = useL(), plain = useShown()
   const [on, setOn] = useState<number>()
   const [noise, setNoise] = useState(false)
   const [shown, show] = useState<number>()
@@ -60,9 +60,9 @@ export function Tv({ p, kind = -1, step, sign, children }: { p: Project; kind?: 
       <div className="side" key={p.id}>
         <Michi dna={p.dna} crown={p.champion ? crownOf(kind) : 0} sky />
         {sign && <b className="sign">{sign}</b>}
-        <h2>{p.title}</h2>
+        <h2>{plain(p.title)}</h2>
         <p>{p.about}</p>
-        <div className="links">{p.code && <a href={`https://github.com/${p.code}`} target="_blank" rel="noreferrer noopener nofollow">{L('Code on GitHub', 'Código en GitHub')}</a>}{children}</div>
+        <div className="links">{p.code && !p.hidden && <a href={`https://github.com/${p.code}`} target="_blank" rel="noreferrer noopener nofollow">{L('Code on GitHub', 'Código en GitHub')}</a>}{children}</div>
       </div>
       </div>
     </div>

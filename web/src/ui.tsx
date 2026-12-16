@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { CHAIN, now, traitsOf } from './chain'
+import { CHAIN, now, traitsOf, type Traits } from './chain'
 
 export type Lang = 'en' | 'es'
 export const LangContext = createContext<Lang>('en')
@@ -9,23 +9,52 @@ export const useL = () => {
   return (en: string, es: string) => (lang === 'es' ? es : en)
 }
 
-/** Loads chain data and refreshes it while the page is open. */
-export function useLive<T>(load: () => Promise<T>, deps: unknown[], every = 8000) {
+// Pages whose last refresh failed after an earlier success, so the site can say it is catching up.
+const failing = new Set<object>(), watchers = new Set<() => void>()
+const mark = (id: object, bad: boolean) => {
+  if (failing.has(id) === bad) return
+  if (bad) failing.add(id); else failing.delete(id)
+  watchers.forEach((f) => f())
+}
+export function useReconnecting() {
+  const [, redraw] = useState(0)
+  useEffect(() => { const f = () => redraw((n) => n + 1); watchers.add(f); return () => { watchers.delete(f) } }, [])
+  return failing.size > 0
+}
+
+/** Stage and clock: often. Long lists pass a longer wait; the visitor's own transactions reload everything at once. */
+export const STAGE = 10_000, LISTS = 60_000
+
+/** The contract covers texts the house hid with this sentence, always in English. */
+export const useShown = () => {
+  const L = useL()
+  return (text: string) => (text === 'Hidden by the house' ? L('Hidden by the house', 'Oculto por la casa') : text)
+}
+
+/** Loads chain data and refreshes it while the page is open. Until the first answer, and after a failure, it retries sooner. */
+export function useLive<T>(load: () => Promise<T>, deps: unknown[], every = STAGE) {
   const [state, set] = useState<{ data?: T; error?: string }>({})
   const reload = useRef(() => {})
   useEffect(() => {
-    let on = true, got = false, last = 0
+    let on = true, got = false, last = 0, timer = 0
+    const id = {}
     set({})
+    const later = (wait: number) => { clearTimeout(timer); timer = setTimeout(() => (document.hidden ? later(wait) : run()), wait) }
     const run = () => {
       const mine = ++last // a slow answer must not replace a newer one
-      load().then((data) => { if (on && mine === last) { got = true; set({ data }) } },
-        (e) => { if (on && mine === last) set((s) => (s.data ? s : { error: String(e.message ?? e) })) })
+      load().then((data) => { if (on && mine === last) { got = true; mark(id, false); set({ data }); later(every) } },
+        (e) => {
+          if (!on || mine !== last) return
+          const error = String(e.message ?? e)
+          if (got) mark(id, true)
+          set((s) => (s.data ? s : { error }))
+          if (!/not found|misconfigured/.test(error)) later(Math.min(every, 8000)) // a page that doesn't exist won't appear by asking again
+        })
     }
     reload.current = run
     run()
-    const t = setInterval(() => !document.hidden && (!got || every <= 8000) && run(), 8000)
     addEventListener('michi:reload', run)
-    return () => { on = false; clearInterval(t); removeEventListener('michi:reload', run) }
+    return () => { on = false; clearTimeout(timer); mark(id, false); removeEventListener('michi:reload', run) }
   }, deps)
   return { ...state, reload: () => reload.current() }
 }
@@ -54,7 +83,25 @@ export function Countdown({ to }: { to: number }) {
   return <>{d > 0 ? `${d}${L('d', 'd')} ${h}h ${two(m)}m` : `${two(h)}:${two(m)}:${two(s % 60)}`}</>
 }
 
-const furs = { en: ['green', 'pink', 'purple', 'blue', 'orange', 'white', 'black', 'yellow'], es: ['verde', 'rosado', 'morado', 'azul', 'naranja', 'blanco', 'negro', 'amarillo'] }
+// The names of the traits in art.gno, in the same order.
+const furs = {
+  en: ['Martian green', 'Nebula pink', 'Void purple', 'Comet blue', 'Solar orange', 'Moon white', 'Black hole', 'Acid yellow'],
+  es: ['verde marciano', 'rosa nebulosa', 'morado del vacío', 'azul cometa', 'naranja solar', 'blanco lunar', 'agujero negro', 'amarillo ácido'],
+}
+const irises = { en: ['gold', 'teal', 'coral', 'ice', 'lime', 'bubblegum'], es: ['dorado', 'turquesa', 'coral', 'hielo', 'lima', 'chicle'] }
+const antennae = { en: ['', 'golden antennae', 'glowing antennae', 'rosy antennae'], es: ['', 'antenas doradas', 'antenas brillantes', 'antenas rosadas'] }
+const horns = { en: ['', 'ram horns', 'obsidian horns', 'golden horns'], es: ['', 'cuernos de carnero', 'cuernos de obsidiana', 'cuernos dorados'] }
+const tentacles = { en: ['', 'beard tentacles', 'side tentacles', 'crown tentacles'], es: ['', 'tentáculos en barba', 'tentáculos laterales', 'tentáculos en corona'] }
+
+/** A cat's traits in one line of words, for when the portrait is small. */
+export function useTraits() {
+  const lang = useContext(LangContext)
+  return (t: Traits) => {
+    const eyes = lang === 'es' ? `${t.eyes} ${t.eyes > 1 ? 'ojos' : 'ojo'} ${irises.es[t.iris]}` : `${t.eyes} ${irises.en[t.iris]} ${t.eyes > 1 ? 'eyes' : 'eye'}`
+    const fur = furs[lang][t.fur]
+    return [fur[0].toUpperCase() + fur.slice(1), eyes, antennae[lang][t.antennae], horns[lang][t.horns], tentacles[lang][t.tentacles]].filter(Boolean).join(' · ')
+  }
+}
 
 /** The photo portrait of a cat, stacked from the traits stored on chain. */
 export function Michi({ dna, crown, sky, className = '' }: { dna: string; crown?: number; sky?: boolean; className?: string }) {
@@ -120,6 +167,11 @@ export function useProblem() {
     [/already voted/, L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')],
     [/video is already/, L('That video is already in this hackathon.', 'Ese video ya está en esta hackatón.')],
     [/still open|still be submitted/, L('That stage hasn\'t ended yet.', 'Esa etapa todavía no termina.')],
+    [/choose exactly (\d+)/, L('The number of votes changed with the round. Reload the page and vote again.', 'El número de votos cambió con la ronda. Recarga la página y vota otra vez.')],
+    [/don't vote in their own runoff/, L('Your project is in this runoff, so your cat sits this one out.', 'Tu proyecto está en este desempate, así que tu michi no vota esta vez.')],
+    [/feedback must have/, L('Each note needs between 10 and 280 characters, or nothing.', 'Cada nota necesita entre 10 y 280 caracteres, o nada.')],
+    [/misconfigured/, L('This copy of the site is missing its network settings. Nothing is wrong with your connection.', 'A esta copia del sitio le falta la configuración de la red. Tu conexión está bien.')],
+    [/timeout/, L('Adena did not answer in time. If you signed, the page will show it in a moment.', 'Adena no respondió a tiempo. Si firmaste, la página lo mostrará en un momento.')],
     [/insufficient|not enough/i, L('You need more GNOT for this. Get some for free in the bar below if you are practicing.', 'Te faltan GNOT para esto. Si estás practicando, pide gratis en la barra de abajo.')],
     [/locked/i, L('Unlock Adena and try again.', 'Desbloquea Adena e inténtalo otra vez.')],
   ]
@@ -131,9 +183,10 @@ export function State({ error, children }: { error?: string; children?: ReactNod
   return (
     <div className="state">
       <img src={`./scenes/cat-${error ? 'judge' : 'yawn'}.webp`} alt="" draggable={false} />
-      <p>{children ?? (error && /not found/.test(error) ? problem(error) : error
+      <p>{children ?? (error && /not found|misconfigured/.test(error) ? problem(error) : error
         ? L('The network isn\'t answering. Check your connection; this page retries by itself.', 'La red no responde. Revisa tu conexión; esta página reintenta sola.')
         : L('Waking up the cats…', 'Despertando a los michis…'))}</p>
+      {!children && error && /not found/.test(error) && <a className="btn" href="#/">{L('Back to the hackathons', 'Volver a las hackatones')}</a>}
     </div>
   )
 }
