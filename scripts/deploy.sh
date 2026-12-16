@@ -22,6 +22,6 @@ for P in $LIST; do # the library first: the contract imports it
   printf 'module = "%s"\ngno = "0.9"\n' "$PKG" > "$DIR/$NAME/gnomod.toml"
   echo "Publishing $PKG on $CHAIN"
   gnokey maketx addpkg -pkgpath "$PKG" -pkgdir "$DIR/$NAME" -gas-fee 150000ugnot -gas-wanted 140000000 \
-    -max-deposit 25000000ugnot -broadcast -chainid "$CHAIN" -remote "$RPC" "$KEY"
+    -max-deposit 20000000ugnot -broadcast -chainid "$CHAIN" -remote "$RPC" "$KEY"
 done
 echo "Sent. The network reviews packages before enabling them: $WEB/r/$ADDR/michihack"

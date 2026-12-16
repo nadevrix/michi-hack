@@ -5,6 +5,11 @@
 
 Open http://127.0.0.1:5300 in the browser where Adena lives. The page only asks
 Adena to sign; it never sees a key. Paths on mainnet are permanent: testnet first.
+
+Both networks park a new package until their approver enables it, usually within
+a minute. The storage deposit is taken then, from the wallet that published, so
+it must still hold the GNOT: about 3 for the library, 13 for the contract and 2
+for the shop. While a package waits, publishing again replaces it.
 """
 import http.server, json, os
 
@@ -25,62 +30,62 @@ def packages():
     return out
 
 
-PAGE = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Publicar Michi Hack</title>
+PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Publish Michi Hack</title>
 <style>body{font:18px/1.6 system-ui;max-width:40rem;margin:3rem auto;padding:0 1.2rem;color:#2a1533;background:#fdeef5}
 button{font:inherit;font-weight:700;padding:.7rem 1.4rem;border:0;border-radius:99px;background:#c2185b;color:#fff;cursor:pointer}button:disabled{background:#b9a5b5}
 label{display:block;margin:.3rem 0}code{word-break:break-all;background:#fff;padding:.1rem .4rem;border-radius:.4rem}#log{margin-top:1.2rem;padding:1rem;border-radius:1rem;background:#fff;white-space:pre-wrap;word-break:break-word}</style>
-<h1>Publicar el contrato</h1>
-<label><input type="radio" name="net" value="onyx-1" checked> Testnet (gratis, para probar)</label>
-<label><input type="radio" name="net" value="gnoland-1"> Mainnet (GNOT de verdad, para siempre)</label>
-<label><input type="checkbox" id="shop"> Publicar la tienda (cuando el contrato principal ya esté activo)</label>
-<p><button id="go">Publicar con Adena</button></p><div id="log">Listo para empezar.</div>
+<h1>Publish the contract <small>/ Publicar el contrato</small></h1>
+<label><input type="radio" name="net" value="onyx-1" checked> Testnet (free, to try it / gratis, para probar)</label>
+<label><input type="radio" name="net" value="gnoland-1"> Mainnet (real GNOT, forever / GNOT de verdad, para siempre)</label>
+<label><input type="checkbox" id="shop"> The shop, once the main contract is live / La tienda, cuando el contrato principal ya esté activo</label>
+<p><button id="go">Publish with Adena / Publicar con Adena</button></p><div id="log">Ready. / Listo para empezar.</div>
 <script>
 const PACKAGES = @PACKAGES@
 const NETS = {
-  'onyx-1': { chainName: 'Onyx', rpcUrl: 'https://rpc.onyx.testnets.gno.land', web: 'https://onyx.testnets.gno.land' },
-  'gnoland-1': { chainName: 'Gno.land', rpcUrl: 'https://rpc.gno.land', web: 'https://gno.land' },
+  'onyx-1': { chainName: 'Onyx', rpcUrl: 'https://rpc.onyx.testnets.gno.land', status: 'https://gpas.onyx.testnets.gno.land' },
+  'gnoland-1': { chainName: 'Gno.land', rpcUrl: 'https://rpc.gno.land', status: 'https://gpas.gno.land' },
 }
 const log = (t) => { document.getElementById('log').textContent = t }
 // A package that is already live can't be published again, and it would undo the rest.
 const status = async (rpc, path) => {
   const r = await (await fetch(rpc, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'abci_query', params: { path: 'vm/qpkgmeta_json', data: btoa(path), height: '0', prove: false } }) })).json()
   const { Data } = r.result.response.ResponseBase
-  if (!Data) throw Error('No pude leer la red. Prueba otra vez.')
+  if (!Data) throw Error('The network did not answer, try again. / No pude leer la red, prueba otra vez.')
   return JSON.parse(atob(Data)).status
 }
 document.getElementById('go').onclick = async (e) => {
   const chainId = document.querySelector('[name=net]:checked').value, net = NETS[chainId], w = window.adena
-  if (!w) return log('No encuentro Adena en este navegador. Abre esta página en el Chrome donde la instalaste.')
-  if (chainId === 'gnoland-1' && !confirm('En mainnet cuesta GNOT de verdad y no se puede cambiar después. ¿Seguro?')) return
+  if (!w) return log('Adena is not in this browser. Open this page where you installed it. / No encuentro Adena: abre esta página en el navegador donde la instalaste.')
+  if (chainId === 'gnoland-1' && !confirm('Mainnet costs real GNOT and can never be changed. Sure? / En mainnet cuesta GNOT de verdad y no se puede cambiar después. ¿Seguro?')) return
   e.target.disabled = true
   try {
-    log('Mira la ventana de Adena y acepta la conexión.')
+    log('Accept the connection in Adena. / Acepta la conexión en la ventana de Adena.')
     const hi = await w.AddEstablish('Michi Hack')
     if (hi.status !== 'success' && hi.type !== 'ALREADY_CONNECTED') throw Error(hi.message)
     let acc = await w.GetAccount()
     if (acc.data?.chainId !== chainId) {
-      log('Acepta en Adena el cambio de red a ' + net.chainName + '.')
+      log('Accept the switch to ' + net.chainName + ' in Adena. / Acepta en Adena el cambio de red.')
       const sw = await w.SwitchNetwork(chainId)
       if (sw.type === 'UNADDED_NETWORK') { await w.AddNetwork({ chainId, chainName: net.chainName, rpcUrl: net.rpcUrl }); await w.SwitchNetwork(chainId) }
       acc = await w.GetAccount()
     }
     if (acc.status !== 'success') throw Error(acc.message)
-    if (acc.data.chainId !== chainId) throw Error('Adena sigue en otra red: ' + acc.data.chainId)
+    if (acc.data.chainId !== chainId) throw Error('Adena is still on another network / sigue en otra red: ' + acc.data.chainId)
     const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[document.getElementById('shop').checked ? 2 : 1].path)
     const todo = []
     const shop = document.getElementById('shop').checked
     for (const p of PACKAGES) if ((p.name === 'michishop') === shop && await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)
-    if (!todo.length) return log('Ya está publicado y activo en esta red:\\n' + path)
-    log('Revisa y aprueba en Adena.\\n\\nSe publicará en:\\n' + path)
+    if (!todo.length) return log('Already live on this network. / Ya está publicado y activo en esta red:\\n' + path)
+    log('Check and approve in Adena. / Revisa y aprueba en Adena.\\n\\n' + todo.map((p) => mine(p.path)).join('\\n'))
     const r = await w.DoContract({
-      messages: todo.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: p.name === 'michihack' ? '15000000ugnot' : '5000000ugnot',
+      messages: todo.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: p.name === 'michihack' ? '20000000ugnot' : '5000000ugnot',
         package: { name: p.name, path: mine(p.path), files: p.files.map((f) => ({ name: f.name, body: mine(f.body) })) } } })),
       networkInfo: { chainId, rpcUrl: net.rpcUrl },
     })
     if (r.status !== 'success') throw Error(r.message + '\\n' + JSON.stringify(r.data ?? '').slice(0, 1200))
-    log('¡Enviado! 🎉 Ahora la red lo revisa antes de activarlo.\\n\\nCopia esto y pásamelo:\\n' + path)
-  } catch (err) { log('No se publicó.\\n\\n' + err.message) } finally { e.target.disabled = false }
+    log('Sent. The network checks it before it goes live, usually within a minute. / Enviado. La red lo revisa antes de activarlo, casi siempre en un minuto.\\n\\n' + net.status + '/?path=' + path)
+  } catch (err) { log('Not published. / No se publicó.\\n\\n' + err.message) } finally { e.target.disabled = false }
 }
 </script></html>"""
 

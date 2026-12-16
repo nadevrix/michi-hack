@@ -102,21 +102,21 @@ def notebook(judge, size):
             "\n".join(FEEDBACK[(judge + i) % 5] if (judge + i) % 2 else "" for i in range(size)))
 
 
-def judge_all(h, ids, final):
+def judge_all(h, ids):
+    """Every cat votes for as many projects as the open ballot takes: three in a group round, one in the final."""
+    seats = view(f"GetHack({h})")["seats"]
     for n, c in enumerate(ids):
         a = [p["id"] for p in view(f"GetAssignment({c})")]
-        if final:
-            call(f"cat{n}", "Judge", c, ",".join(str(a[(n + i) % len(a)]) for i in range(3)),
-                 *notebook(n, len(a)), quiet=n > 0)
-        else:
-            call(f"cat{n}", "Judge", c, f"{a[0]},{a[1]},{a[2]}", *notebook(n, len(a)), quiet=n > 0)
+        if a:  # a cat whose project is in a runoff sits it out
+            picks = [a[(n + i) % len(a)] for i in range(min(3, seats, len(a) - 1))]
+            call(f"cat{n}", "Judge", c, ",".join(map(str, picks)), *notebook(n, len(a)), quiet=n > 0)
 
 
 if __name__ == "__main__":
     h, ids = special("Nocturnal Zoomies", "A 3 a.m. hackathon for tools that make building on Gno.land less painful.", 150, 160, 6, 6)
     wait_build(h)
     call("cat0", "Advance", h)
-    judge_all(h, ids, True)
+    judge_all(h, ids)
     while (s := view(f"GetHack({h})"))["status"] == "judging":  # a tie means a runoff
         if s["now"] >= s["roundEnd"]:
             call("cat0", "Advance", h)

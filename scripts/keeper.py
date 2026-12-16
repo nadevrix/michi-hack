@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Moves every hackathon to its next stage on time. Leave it running.
 
-    scripts/keeper.py local|testnet|mainnet <key name>
+    scripts/keeper.py local|testnet|mainnet <key name> [once]
 
 It only calls Advance, which anyone may do, so use a key with a little GNOT and
 nothing else. If it stops, anybody can press the same button on the site.
+
+With `once` it looks at every hackathon one time and leaves, for a scheduler
+such as .github/workflows/keeper.yml. KEEPER_PASSWORD gives the key's password
+without a prompt, and REALM another path than the key's own.
 """
 import base64, getpass, json, os, shutil, subprocess, sys, time, urllib.request
 
@@ -13,14 +17,16 @@ NETS = {
     "testnet": ("https://rpc.onyx.testnets.gno.land:443", "onyx-1"),
     "mainnet": ("https://rpc.gno.land:443", "gnoland-1"),
 }
-if len(sys.argv) != 3 or sys.argv[1] not in NETS:
+if len(sys.argv) not in (3, 4) or sys.argv[1] not in NETS or sys.argv[3:] not in ([], ["once"]):
     sys.exit(__doc__)
-NET, KEY = sys.argv[1:]
+NET, KEY, ONCE = sys.argv[1], sys.argv[2], len(sys.argv) == 4
 RPC, CHAIN = NETS[NET]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = ["-home", f"{ROOT}/.local/keys"] if NET == "local" else []
 BIN = shutil.which("gnokey") or os.path.expanduser("~/.gno/bin/gnokey")
-PASSWORD = "" if NET == "local" else getpass.getpass(f"Password of {KEY}: ")
+PASSWORD = os.environ.get("KEEPER_PASSWORD")
+if PASSWORD is None:
+    PASSWORD = "" if NET == "local" else getpass.getpass(f"Password of {KEY}: ")
 
 
 def address():
@@ -50,7 +56,8 @@ def hack(i):
 
 
 def advance(h):
-    gas = 60_000_000 + 2_000_000 * h["projects"]
+    # counting a round costs under a million gas per project, and the fee is paid on what is asked for
+    gas = 30_000_000 + 1_200_000 * (h["alive"] or h["projects"])
     r = subprocess.run([BIN, "maketx", "call", "-pkgpath", REALM, "-func", "Advance", "-args", str(h["id"]),
                         "-gas-fee", f"{gas // 1000}ugnot", "-gas-wanted", str(gas), "-broadcast", "-chainid", CHAIN,
                         "-remote", RPC, *HOME, "-insecure-password-stdin", KEY],
@@ -73,7 +80,7 @@ while True:
         log("retrying:", e)
         total = 0
     pause = 10
-    for i in range(total):
+    for i in range(max(0, total - 120), total):  # a month brings about 40 editions; older ones are long over
         again, failures = wait.get(i, (0, 0))
         if i in over or time.time() < again:
             continue
@@ -92,4 +99,6 @@ while True:
             # a failed transaction still pays its fee: wait longer each time, up to an hour
             wait[i] = (time.time() + min(3600, 20 * 2 ** failures), failures + 1)
             log("hackathon", i, "failed", failures + 1, "times:", e)
+    if ONCE:
+        sys.exit(1 if wait else 0)
     time.sleep(pause)

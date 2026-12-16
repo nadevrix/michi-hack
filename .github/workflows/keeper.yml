@@ -1,0 +1,47 @@
+name: keeper
+# Moves every hackathon to its next stage. A contract can't wake itself up, and
+# anyone may call Advance: this is the house doing it on a schedule, for free.
+# It runs once the repository has the variable KEEPER_NET (testnet or mainnet)
+# and the secret KEEPER_MNEMONIC: the seed phrase of a wallet that holds a few
+# GNOT for gas and nothing else. REALM_PATH is the realm it looks after.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: keeper
+
+env:
+  GNO_VERSION: v1.9.0
+
+jobs:
+  advance:
+    if: vars.KEEPER_NET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: gno
+        with:
+          path: ~/.gno
+          key: gno-${{ env.GNO_VERSION }}
+      - name: Install Gno
+        if: steps.gno.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 --branch "$GNO_VERSION" https://github.com/gnolang/gno.git "$HOME/.gno/src"
+          sh "$HOME/.gno/src/misc/install.sh"
+      - name: Advance what is due
+        env:
+          KEEPER_MNEMONIC: ${{ secrets.KEEPER_MNEMONIC }}
+          KEEPER_PASSWORD: ""
+          REALM: ${{ vars.REALM_PATH }}
+        run: |
+          export PATH="$HOME/.gno/bin:$PATH"
+          printf '%s\n\n\n' "$KEEPER_MNEMONIC" | gnokey add keeper -recover -insecure-password-stdin -force >/dev/null 2>&1
+          python3 scripts/keeper.py "${{ vars.KEEPER_NET }}" keeper once
