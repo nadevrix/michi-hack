@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publishes the contract with the Adena browser wallet. No seed phrase, no terminal key.
+"""Publishes the contract with the Adena browser wallet, and tells it where the portraits are. No seed phrase, no terminal key.
 
     python3 scripts/deploy_adena.py
 
@@ -39,7 +39,11 @@ label{display:block;margin:.3rem 0}code{word-break:break-all;background:#fff;pad
 <label><input type="radio" name="net" value="onyx-1" checked> Testnet (free, to try it / gratis, para probar)</label>
 <label><input type="radio" name="net" value="gnoland-1"> Mainnet (real GNOT, forever / GNOT de verdad, para siempre)</label>
 <label><input type="checkbox" id="shop"> The shop, once the main contract is live / La tienda, cuando el contrato principal ya esté activo</label>
-<p><button id="go">Publish with Adena / Publicar con Adena</button></p><div id="log">Ready. / Listo para empezar.</div>
+<p><button id="go">Publish with Adena / Publicar con Adena</button></p>
+<h2>The portraits / Los retratos</h2>
+<p>Once the contract is live, tell it where the photo portraits of the cats are kept, for wallets and gnoweb. / Con el contrato activo, dile dónde están los retratos de foto de los michis.</p>
+<label><input id="art" size="38" value="https://nadevrix.github.io/michi-art"></label>
+<p><button id="setart">Point the cats there / Apuntar los michis ahí</button></p><div id="log">Ready. / Listo para empezar.</div>
 <script>
 const PACKAGES = @PACKAGES@
 const NETS = {
@@ -54,25 +58,42 @@ const status = async (rpc, path) => {
   if (!Data) throw Error('The network did not answer, try again. / No pude leer la red, prueba otra vez.')
   return JSON.parse(atob(Data)).status
 }
+// Connects Adena on the chosen network and returns who signs.
+const signer = async (w, chainId, net) => {
+  log('Accept the connection in Adena. / Acepta la conexión en la ventana de Adena.')
+  const hi = await w.AddEstablish('Michi Hack')
+  if (hi.status !== 'success' && hi.type !== 'ALREADY_CONNECTED') throw Error(hi.message)
+  let acc = await w.GetAccount()
+  if (acc.data?.chainId !== chainId) {
+    log('Accept the switch to ' + net.chainName + ' in Adena. / Acepta en Adena el cambio de red.')
+    const sw = await w.SwitchNetwork(chainId)
+    if (sw.type === 'UNADDED_NETWORK') { await w.AddNetwork({ chainId, chainName: net.chainName, rpcUrl: net.rpcUrl }); await w.SwitchNetwork(chainId) }
+    acc = await w.GetAccount()
+  }
+  if (acc.status !== 'success') throw Error(acc.message)
+  if (acc.data.chainId !== chainId) throw Error('Adena is still on another network / sigue en otra red: ' + acc.data.chainId)
+  return acc.data.address
+}
+document.getElementById('setart').onclick = async (e) => {
+  const chainId = document.querySelector('[name=net]:checked').value, net = NETS[chainId], w = window.adena, art = document.getElementById('art').value.trim()
+  if (!w) return log('Adena is not in this browser. / No encuentro Adena en este navegador.')
+  e.target.disabled = true
+  try {
+    const caller = await signer(w, chainId, net), pkg_path = 'gno.land/r/' + caller + '/michihack'
+    if (await status(net.rpcUrl, pkg_path) !== 'live') throw Error('The contract is not live on ' + net.chainName + ' yet. / El contrato todavía no está activo ahí.')
+    log('Check and approve in Adena. / Revisa y aprueba en Adena.\\n\\nSetArt("' + art + '") on ' + pkg_path)
+    const r = await w.DoContract({ messages: [{ type: '/vm.m_call', value: { caller, send: '', pkg_path, func: 'SetArt', args: [art] } }], networkInfo: { chainId, rpcUrl: net.rpcUrl } })
+    if (r.status !== 'success') throw Error(r.message + '\\n' + JSON.stringify(r.data ?? '').slice(0, 1200))
+    log('Done. The cats show their portraits. / Listo. Los michis ya muestran sus retratos.')
+  } catch (err) { log('Not changed. / No se cambió.\\n\\n' + err.message) } finally { e.target.disabled = false }
+}
 document.getElementById('go').onclick = async (e) => {
   const chainId = document.querySelector('[name=net]:checked').value, net = NETS[chainId], w = window.adena
   if (!w) return log('Adena is not in this browser. Open this page where you installed it. / No encuentro Adena: abre esta página en el navegador donde la instalaste.')
   if (chainId === 'gnoland-1' && !confirm('Mainnet costs real GNOT and can never be changed. Sure? / En mainnet cuesta GNOT de verdad y no se puede cambiar después. ¿Seguro?')) return
   e.target.disabled = true
   try {
-    log('Accept the connection in Adena. / Acepta la conexión en la ventana de Adena.')
-    const hi = await w.AddEstablish('Michi Hack')
-    if (hi.status !== 'success' && hi.type !== 'ALREADY_CONNECTED') throw Error(hi.message)
-    let acc = await w.GetAccount()
-    if (acc.data?.chainId !== chainId) {
-      log('Accept the switch to ' + net.chainName + ' in Adena. / Acepta en Adena el cambio de red.')
-      const sw = await w.SwitchNetwork(chainId)
-      if (sw.type === 'UNADDED_NETWORK') { await w.AddNetwork({ chainId, chainName: net.chainName, rpcUrl: net.rpcUrl }); await w.SwitchNetwork(chainId) }
-      acc = await w.GetAccount()
-    }
-    if (acc.status !== 'success') throw Error(acc.message)
-    if (acc.data.chainId !== chainId) throw Error('Adena is still on another network / sigue en otra red: ' + acc.data.chainId)
-    const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[document.getElementById('shop').checked ? 2 : 1].path)
+    const creator = await signer(w, chainId, net), mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[document.getElementById('shop').checked ? 2 : 1].path)
     const todo = []
     const shop = document.getElementById('shop').checked
     for (const p of PACKAGES) if ((p.name === 'michishop') === shop && await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)

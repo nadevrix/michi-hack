@@ -284,7 +284,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
       </div>
 
       <aside className="pass" id="board">
-        <header><b>{L('Boarding pass', 'Pase de abordar')}</b>{h.status === 'building' && !over && <span>{L('Seat', 'Asiento')} {h.cats + 1}</span>}</header>
+        <header><b>{L('Boarding pass', 'Pase de abordar')}</b>{h.status === 'building' && !over && mine.length === 0 && <span>{L('Seat', 'Asiento')} {h.cats + 1}</span>}</header>
         <strong className="pot">{gnot(paid)}</strong>
         <p>{potLabel}</p>
         {paid > h.pot && <small>{L(`Includes ${gnot(paid - h.pot)} in deposits from cats that missed a round.`, `Incluye ${gnot(paid - h.pot)} de garantías de michis que faltaron a una ronda.`)}</small>}
@@ -317,7 +317,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           : mine[0].voted === h.ballot ? <p>{L('Your cat already voted. The votes are counted on', 'Tu michi ya votó. Los votos se cuentan el')} <When at={h.roundEnd} />.</p>
           : sitting ? <p>{L('Your project is in this runoff, so your cat sits this one out.', 'Tu proyecto está en este desempate, así que tu michi no vota esta vez.')}</p>
           : <a className="btn" href="#/judge">{L('Judge with my cat', 'Juzgar con mi michi')}</a>)}
-        {h.status === 'judging' && <p>{L(`${h.ballots} of ${h.cats} cats have voted.`, `Votaron ${h.ballots} de ${h.cats} michis.`)}</p>}
+        {h.status === 'judging' && <p>{h.tie ? L(`${h.ballots} votes in this runoff so far.`, `Van ${h.ballots} votos en este desempate.`) : L(`${h.ballots} of ${h.cats} cats have voted.`, `Votaron ${h.ballots} de ${h.cats} michis.`)}</p>}
         <Advance h={h} s={s} done={reload} />
         {h.status === 'refunding' && <p>{L('This ship never took off: there were fewer than three projects, or nobody voted in a round. Every ticket, deposit and sponsorship comes back. Network fees and storage don\'t: they stayed with the network.', 'Esta nave no despegó: hubo menos de tres proyectos, o nadie votó en una ronda. Vuelven todas las entradas, garantías y patrocinios. Las comisiones y el almacenamiento de la red no: se quedaron en la red.')}</p>}
 
@@ -378,7 +378,7 @@ function Advance({ h, s, done }: { h: Hack; s: Session; done: () => void }) {
     <div className="advance">
       <button className="btn" disabled={s.busy} onClick={async () => {
         if (!s.me) return s.connect()
-        await s.act(cancels(h) ? L('Closed. Refunds are open', 'Cerrada. Ya se puede pedir la devolución') : L('Next stage started', 'Empezó la siguiente etapa'), 'Advance', [h.id])
+        await s.act(cancels(h) ? L('Closed. Refunds are open', 'Cerrada. Ya se puede pedir la devolución') : L('Done. The page shows what comes next', 'Listo. La página muestra lo que sigue'), 'Advance', [h.id])
         done()
       }}>{cancels(h) ? L('Close it and refund everyone', 'Cerrarla y devolver a todos') : h.status === 'building' ? L('Start the voting', 'Empezar la votación') : L('Count the votes', 'Contar los votos')}</button>
       <small>{cancels(h)
@@ -497,7 +497,8 @@ function MyEntry({ c, h, p, s, skin, sitting, done }: { c: Cat; h: Hack; p?: Pro
           {p && result(h, p, true) && <p>{result(h, p, true)}{h.status === 'judging' && p.out > 0 && L(' Your cat keeps judging: vote in every round to get your deposit back.', ' Tu michi sigue juzgando: vota en todas las rondas para recuperar tu garantía.')}</p>}
           {h.status === 'judging' && !stuck(h) && (voted ? <p>{L('Your vote is in. The votes are counted on', 'Tu voto ya está. Los votos se cuentan el')} <When at={h.roundEnd} />.</p>
             : sitting ? <p>{L('Your project is in this runoff, so your cat sits this one out. The others decide.', 'Tu proyecto está en este desempate, así que tu michi no vota esta vez. Deciden los demás.')}</p>
-            : <><p>{L('It is your turn to judge.', 'Te toca juzgar.')}</p><a className="btn" href="#/judge">{L('Judge now', 'Juzgar ahora')}</a></>)}
+            : waiting(h) ? <><p>{L('The vote opens on', 'La votación abre el')} <When at={h.roundStart} />. {L('You can already watch the projects. Vote in this round, or your deposit goes to the prize.', 'Ya puedes mirar los proyectos. Vota en esta ronda, o tu garantía se suma al premio.')}</p><a className="btn" href="#/judge">{L('Watch the projects', 'Ver los proyectos')}</a></>
+            : <><p>{L('It is your turn to judge. Miss this round and your deposit goes to the prize.', 'Te toca juzgar. Si no votas en esta ronda, tu garantía se suma al premio.')}</p><a className="btn" href="#/judge">{L('Judge now', 'Juzgar ahora')}</a></>)}
           {h.status === 'refunding' && c.due > 0 && <><p>{L('It was cancelled. This is your refund: the ticket and the deposit.', 'Se canceló. Esta es tu devolución: la entrada y la garantía.')}</p>
             {claim(L('Refund received', 'Devolución recibida'), L(`Get my refund, ${gnot(c.due)}`, `Recibir mi devolución, ${gnot(c.due)}`))}</>}
           {h.status === 'finished' && c.due > 0 && (c.prize > 0 && kept ? <>
