@@ -40,6 +40,13 @@ const NETS = {
   'gnoland-1': { chainName: 'Gno.land', rpcUrl: 'https://rpc.gno.land', web: 'https://gno.land' },
 }
 const log = (t) => { document.getElementById('log').textContent = t }
+// A package that is already live can't be published again, and it would undo the rest.
+const status = async (rpc, path) => {
+  const r = await (await fetch(rpc, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'abci_query', params: { path: 'vm/qpkgmeta_json', data: btoa(path), height: '0', prove: false } }) })).json()
+  const { Data } = r.result.response.ResponseBase
+  if (!Data) throw Error('No pude leer la red. Prueba otra vez.')
+  return JSON.parse(atob(Data)).status
+}
 document.getElementById('go').onclick = async (e) => {
   const chainId = document.querySelector('[name=net]:checked').value, net = NETS[chainId], w = window.adena
   if (!w) return log('No encuentro Adena en este navegador. Abre esta página en el Chrome donde la instalaste.')
@@ -59,9 +66,12 @@ document.getElementById('go').onclick = async (e) => {
     if (acc.status !== 'success') throw Error(acc.message)
     if (acc.data.chainId !== chainId) throw Error('Adena sigue en otra red: ' + acc.data.chainId)
     const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[1].path)
+    const todo = []
+    for (const p of PACKAGES) if (await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)
+    if (!todo.length) return log('Ya está publicado y activo en esta red:\\n' + path)
     log('Revisa y aprueba en Adena.\\n\\nSe publicará en:\\n' + path)
     const r = await w.DoContract({
-      messages: PACKAGES.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: '25000000ugnot',
+      messages: todo.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: p.name === 'michikit' ? '5000000ugnot' : '15000000ugnot',
         package: { name: p.name, path: mine(p.path), files: p.files.map((f) => ({ name: f.name, body: mine(f.body) })) } } })),
       networkInfo: { chainId, rpcUrl: net.rpcUrl },
     })
