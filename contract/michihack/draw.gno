@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 )
 
 // rng is splitmix64: tiny, deterministic and good enough to shuffle.

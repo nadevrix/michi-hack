@@ -10,14 +10,14 @@ import http.server, json, os
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contract")
 # The library goes first: the contract imports it. @ADDR@ becomes the signer.
-PACKAGES = [("michikit", "gno.land/p/@ADDR@/michikit"), ("michihack", "gno.land/r/@ADDR@/michihack")]
+PACKAGES = [("michikit", "gno.land/p/@ADDR@/michikit/v1"), ("michihack", "gno.land/r/@ADDR@/michihack")]
 
 
 def packages():
     out = []
     for name, path in PACKAGES:
         folder = os.path.join(SRC, name)
-        files = [{"name": n, "body": open(os.path.join(folder, n), encoding="utf-8").read().replace("gno.land/p/michihack/michikit", PACKAGES[0][1])}
+        files = [{"name": n, "body": open(os.path.join(folder, n), encoding="utf-8").read().replace("gno.land/p/michihack/michikit/v1", PACKAGES[0][1])}
                  for n in os.listdir(folder) if n.endswith(".gno") and not n.endswith("_test.gno")]
         files.append({"name": "gnomod.toml", "body": f'module = "{path}"\ngno = "0.9"\n'})
         out.append({"name": name, "path": path, "files": sorted(files, key=lambda f: f["name"])})

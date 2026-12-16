@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 )
 
 // Read-only JSON for the website and for anyone building on top.

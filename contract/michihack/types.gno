@@ -1,7 +1,7 @@
 package michihack
 
 import (
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 	"gno.land/p/nt/avl/v0"
 )
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 )
 
 // Judge records one cat's vote in the ballot that is open.

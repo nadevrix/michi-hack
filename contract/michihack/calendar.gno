@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 )
 
 // The calendar. Three hackathons repeat forever, at hours nobody can move:

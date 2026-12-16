@@ -12,10 +12,10 @@ KEY="${2:?missing key name}"
 ADDR=$(gnokey list | grep " $KEY " | grep -o 'g1[a-z0-9]\{38\}' | head -1)
 [ -n "$ADDR" ] || { echo "key $KEY not found; create it with: gnokey add $KEY"; exit 1; }
 DIR=$(mktemp -d)
-for P in p/michikit r/michihack; do # the library first: the contract imports it
-  NAME=${P#*/}; PKG="gno.land/${P%/*}/$ADDR/$NAME"; mkdir "$DIR/$NAME"
+for P in p/michikit/v1 r/michihack; do # the library first: the contract imports it
+  NAME=$(echo "$P" | cut -d/ -f2); PKG="gno.land/${P%%/*}/$ADDR/${P#*/}"; mkdir "$DIR/$NAME"
   for f in "$(dirname "$0")/../contract/$NAME"/*.gno; do
-    case "$f" in *_test.gno) ;; *) sed "s#gno.land/p/michihack/michikit#gno.land/p/$ADDR/michikit#" "$f" > "$DIR/$NAME/$(basename "$f")" ;; esac
+    case "$f" in *_test.gno) ;; *) sed "s#gno.land/p/michihack/michikit/v1#gno.land/p/$ADDR/michikit/v1#" "$f" > "$DIR/$NAME/$(basename "$f")" ;; esac
   done
   printf 'module = "%s"\ngno = "0.9"\n' "$PKG" > "$DIR/$NAME/gnomod.toml"
   echo "Publishing $PKG on $CHAIN"

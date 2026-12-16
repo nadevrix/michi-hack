@@ -3,7 +3,7 @@ package michihack
 import (
 	"encoding/base64"
 
-	kit "gno.land/p/michihack/michikit"
+	kit "gno.land/p/michihack/michikit/v1"
 )
 
 // No two cats look alike. One bit per look is enough to check it.
