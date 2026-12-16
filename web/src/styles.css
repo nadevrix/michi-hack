@@ -1,7 +1,7 @@
 :root {
   --ink: #2a1533; --soft: #6b5475; --paper: #fff;
   --bean: #c2185b; --bean-dark: #960f45; --blush: #fdeef5; --line: #f0cfe0;
-  --night: #1b0f2b; --late: #8f4300; --ok: #17693f;
+  --night: #140a22; --late: #8f4300; --ok: #17693f; --signal: #a6ff7d; --edge: #5a12401f;
   --display: 'Bagel Fat One', system-ui, sans-serif;
   --text: 'Hanken Grotesk Variable', system-ui, sans-serif;
 }
@@ -13,22 +13,20 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.05; t
 h1 { font-size: clamp(2.5rem, 6vw, 4.4rem) }
 h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem) }
 h3 { font-size: 1.35rem; line-height: 1.15 }
-a { color: var(--bean); text-underline-offset: .18em }
-a:hover { color: var(--bean-dark) }
+a { color: var(--link, var(--bean)); text-underline-offset: .18em }
+a:hover { color: inherit }
 small { display: block; color: var(--soft); font-size: .9rem; line-height: 1.45 }
 button, input, textarea { font: inherit; color: inherit }
 :focus-visible { outline: 3px solid var(--bean); outline-offset: 3px }
 .wrap { width: min(78rem, 100% - 2.5rem); margin-inline: auto }
+:where(h1, h2, .lead, .back, .page p) { text-shadow: 0 1px 14px #140a22a6 } :where(.pass, .brief, .notes, .entry[open], .notebook) :where(p, h2, h3) { text-shadow: none }
 .lead { font-size: 1.2rem; max-width: 42rem; margin-block: 1rem 1.5rem }
 
-/* The page is a cat: white where you read, more fur the lower you go. */
-.body {
-  position: relative; isolation: isolate;
-  background: linear-gradient(#fff 0, #fff 22rem, #ffffffb8 60%, #ffffff5c), url(/cats/fur.webp) center top / 1500px, #f3a9cb;
-  background-blend-mode: normal, soft-light;
-}
-.fur { background: linear-gradient(105deg, #fffffff5 35%, #ffffffa8), url(/cats/fur.webp) 20% 30% / 900px, var(--pelt, #f3a9cb); background-blend-mode: normal, soft-light }
-.f0 { --pelt: #e8da3b } .f1 { --pelt: #7fd05a } .f2 { --pelt: #9a78e6 } .f3 { --pelt: #f07fb0 }
+/* One sky behind every page, so nothing has a seam. What people read on paper
+   or metal brings its own ink. */
+.body { position: relative; isolation: isolate; color: #fff; --soft: #d3c3df; --link: #ff9fca; --late: #ffd27a; --ok: #a6ff7d; --edge: #ffffff2b }
+.body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#140a2238, #140a2266), url(/cats/nebula.webp) 50% 30% / cover, var(--night) }
+.pass, .notes p, .brief, .entry[open], .toast, .notebook, .channels button, .mine button { color: var(--ink); --soft: #5f4a69; --link: var(--bean); --late: #8f4300; --ok: #17693f; --edge: #5a124033 }
 
 .btn {
   display: inline-flex; justify-content: center; align-items: center; text-align: center; min-height: 3rem; padding: .6rem 1.5rem;
@@ -36,7 +34,7 @@ button, input, textarea { font: inherit; color: inherit }
 }
 .btn:hover { background: var(--bean-dark); border-color: var(--bean-dark); color: #fff }
 .btn:active { transform: scale(.97) }
-.btn:disabled { background: #fff; color: var(--soft); border-color: var(--line); cursor: default }
+.btn:disabled { background: #ffffffd9; color: #6b5475; border-color: #ffffffd9; cursor: default }
 .btn.ghost { background: #fff; color: var(--bean) } .btn.ghost:hover { background: var(--blush) }
 .btn.light { background: #fff; border-color: #fff; color: var(--bean) } .btn.light:hover { background: var(--blush) }
 .btn.small { min-height: 2.5rem; padding: .3rem 1.1rem; font-size: .97rem }
@@ -44,16 +42,13 @@ button, input, textarea { font: inherit; color: inherit }
 /* header */
 .top { position: relative; z-index: 5; padding-block: .9rem }
 .top .wrap { display: flex; align-items: center; gap: .5rem 1.6rem }
-.brand { display: flex; align-items: center; gap: .6rem; font: 1.5rem/1 var(--display); color: var(--ink); text-decoration: none; margin-right: auto }
-.brand:hover { color: var(--ink) } .brand:hover svg { transform: rotate(-8deg) } .brand svg { transition: transform .2s }
+.brand { display: flex; align-items: center; gap: .6rem; font: 1.5rem/1 var(--display); color: inherit; text-decoration: none; margin-right: auto }
+.brand:hover svg { transform: rotate(-8deg) } .brand svg { transition: transform .2s }
 nav { display: flex; gap: 1.5rem }
-nav a { color: var(--ink); text-decoration: none; font-weight: 600; padding-block: .5rem; white-space: nowrap }
-nav a:hover, nav a[aria-current] { color: var(--bean) }
-nav a[aria-current] { box-shadow: 0 3px 0 -0px var(--bean) }
+nav a { color: inherit; text-decoration: none; font-weight: 600; padding-block: .5rem; white-space: nowrap }
+nav a:hover { color: var(--link) } nav a[aria-current] { box-shadow: 0 3px 0 #fff }
 .lang { background: none; border: 0; font-weight: 700; cursor: pointer; padding: .6rem .4rem }
 .home .top { position: absolute; inset: 0 0 auto }
-.home .top :is(.brand, nav a, .lang) { color: #fff }
-.home .top nav a[aria-current] { box-shadow: 0 3px 0 #fff }
 
 /* portraits */
 .michi { position: relative; display: block; aspect-ratio: 2100 / 2180 }
@@ -62,69 +57,53 @@ nav a[aria-current] { box-shadow: 0 3px 0 -0px var(--bean) }
 .sky1 { background-position: 12% 30% } .sky2 { background-position: 78% 18%; background-size: 520% } .sky3 { background-position: 62% 92%; background-size: 380% }
 
 /* hero */
-.hero { position: relative; min-height: min(100svh, 62rem); overflow: hidden; color: #fff; background: var(--night) url(/cats/nebula.webp) 50% 38% / cover; display: flex }
-.hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #1b0f2bd9 8%, #1b0f2b66 46%, #1b0f2b00 70%) }
-.hero-text { position: relative; z-index: 3; padding-top: clamp(6.5rem, 14vh, 10rem) }
-.hero h1 { font-size: clamp(3.2rem, 8.6vw, 7.6rem); line-height: .94; max-width: 8.5em }
-.hero p { font-size: clamp(1.1rem, 1.5vw, 1.35rem); max-width: 30rem; margin: 2.1rem 0 1.7rem; text-shadow: 0 1px 12px #1b0f2b }
+.hero { position: relative; min-height: min(100svh, 62rem); overflow: hidden; display: flex }
+.hero::before { content: ''; position: absolute; inset: -10% 40% -10% -10%; background: radial-gradient(closest-side, #140a22b8, #140a2200) }
+.moon { position: absolute; z-index: 3; left: 50%; bottom: 0; width: max(100%, 80rem); max-width: none; transform: translateX(-50%); pointer-events: none; mask: linear-gradient(#000 58%, #0000 98%) }
+.hero .moon { bottom: -1px; height: clamp(11rem, 25vh, 17rem); object-fit: cover; object-position: 50% 0 } .hero { padding-bottom: 4rem }
+.hero-text { position: relative; z-index: 3; padding-top: clamp(6rem, 11.5vh, 9rem) }
+.hero h1 { font-size: clamp(3.2rem, min(8.6vw, 14.5vh), 7.6rem); line-height: .94; max-width: 8.5em }
+.hero p { font-size: clamp(1.1rem, 1.5vw, 1.35rem); max-width: 30rem; margin: 1.4rem 0 1.4rem; text-shadow: 0 1px 12px #140a22 }
 .crowd { position: absolute; inset: 0 }
-.crowd .michi { position: absolute; bottom: -2%; filter: drop-shadow(0 12px 30px #0d061899) }
+.crowd { --ground: clamp(11rem, 25vh, 17rem); bottom: calc(var(--ground) * .46); overflow: clip } .crowd .michi { position: absolute; bottom: -2%; filter: drop-shadow(0 12px 30px #0d061899) }
 .crowd .c0 { width: clamp(21rem, 47vw, 47rem); right: -1%; bottom: -5% }
-.crowd .c1 { width: 20vw; left: -2% } .crowd .c2 { width: 19vw; left: 12.5%; bottom: -5% } .crowd .c3 { width: 18vw; left: 27%; bottom: -3% }
+.crowd .c1 { width: 17vw; left: -1% } .crowd .c2 { width: 19vw; left: 12.5%; bottom: -5% } .crowd .c3 { width: 18vw; left: 27%; bottom: -3% }
 .crowd .c4 { width: 18vw; left: 40%; bottom: -7% } .crowd .c5 { width: 20vw; right: 33%; bottom: 8%; z-index: -1; display: none } .crowd .c6 { width: 19vw; right: -5%; bottom: -6%; z-index: 2 }
 
-/* hackathon cards */
-#hackathons { padding-top: 5.5rem }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12rem 1.8rem; margin-top: 12.5rem }
-.card { position: relative; display: flex; flex-direction: column; padding: 1.6rem 1.6rem 1.4rem; border-radius: 1.6rem; color: inherit; text-decoration: none; border: 2px solid #fff; box-shadow: 0 2px 4px #5a124026, 0 22px 44px -18px #5a124059; transition: transform .2s }
-.card:hover { color: inherit; transform: translateY(-4px) }
-.card h3 { font-size: 1.75rem; margin: .7rem 0 .4rem } .card p { flex: 1 }
-.deco { position: absolute; pointer-events: none; user-select: none }
-.sit { z-index: 1; bottom: calc(100% - 1.5rem); right: 1.2rem; filter: drop-shadow(0 8px 10px #5a124040) }
-.sit-sitter { width: 7.2rem; bottom: calc(100% - .6rem) } .sit-stalker { width: 6.4rem; bottom: calc(100% - .5rem) }
-.sit-kitten { width: 8.6rem; bottom: auto; top: -9.4rem } .sit-kid { width: 8rem; z-index: -1; bottom: calc(100% - 1rem) }
 dl { display: grid; gap: .1rem }
-dl div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; border-top: 1px solid #5a12401f }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; border-top: 1px solid var(--edge) }
 dt { color: var(--soft) } dd { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right }
-.card dl { margin-top: 1.1rem }
-.tag { align-self: start; border-radius: 99px; padding: .2rem .8rem; font-weight: 680; font-size: .92rem; background: #fff; color: var(--bean); border: 1.5px solid currentColor }
-.tag.judging { color: var(--late) } .tag.finished { color: var(--ok) } .tag.refunding { color: var(--soft) }
-
-/* cats that lean in from the edges of the page */
-.lurk { z-index: -1; filter: drop-shadow(0 10px 16px #5a124033) }
-.lurk-l { left: -5rem; width: clamp(7rem, 13vw, 13rem); transform: rotate(38deg) } .lurk-r { right: -7rem; width: clamp(8rem, 15vw, 15rem); transform: scaleX(-1) rotate(34deg) }
-.lurk-paw { width: clamp(6rem, 10vw, 10rem); left: -3.5rem; transform: rotate(-78deg) } .lurk-paw.right { left: auto; right: -3.5rem; transform: scaleX(-1) rotate(-78deg) }
 main { position: relative; overflow-x: clip }
-
-/* steps */
-.how { padding-block: 7rem 5rem }
-.how ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6rem; margin-top: 2rem; counter-reset: s }
-.how li { counter-increment: s } .how .michi { margin-bottom: .6rem; border-bottom: 4px solid var(--ink) }
-.how h3::before { content: counter(s) '. '; color: var(--bean) } .how p { margin-top: .4rem }
 
 /* inner pages */
 .page { padding-block: 2.6rem 7rem; min-height: 62vh }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2.5rem 4rem; align-items: start }
 .split h2 { margin-top: 2.4rem }
 .back { font-weight: 650; display: inline-block; margin-bottom: .8rem }
-.panel { position: relative; margin-top: 8.2rem; border-radius: 1.6rem; padding: 1.7rem; border: 2px solid #fff; box-shadow: 0 2px 4px #5a124026, 0 22px 44px -18px #5a124059; display: grid; gap: .8rem }
-.sit-loaf { width: 17rem; right: 1.4rem; bottom: calc(100% - 1px) }
+/* the boarding pass */
+.pass { position: relative; display: grid; gap: .8rem; padding: 0 1.6rem 1.7rem; background: linear-gradient(#f4ecff8c, #ffe9f58c), url(/scenes/paper.webp) center / cover; border-radius: 1rem; filter: drop-shadow(0 24px 30px #0a0414b8);
+  mask: radial-gradient(circle .8rem at 0 4.3rem, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle .8rem at 100% 4.3rem, #0000 97%, #000) right / 51% 100% no-repeat }
+.pass > header { display: flex; justify-content: space-between; align-items: center; height: 4.3rem; margin: 0 -1.6rem .5rem; padding-inline: 1.6rem; border-bottom: 3px dashed #7a5a8a80; font: 1.25rem var(--display) } .pass > header span { color: var(--bean) }
 .pot { font: 2.7rem/1 var(--display); position: relative } .pot + p { margin-top: -.5rem; color: var(--soft) }
 .clock { display: flex; justify-content: space-between; align-items: baseline; font-weight: 650 } .clock b { font: 1.5rem var(--display); color: var(--late); font-variant-numeric: tabular-nums }
-.advance { display: grid; gap: .4rem; justify-items: start } .late { margin-top: 2rem } .late .advance { margin-top: .8rem } .sponsors .btn { min-height: 2rem; padding: .1rem .8rem }
+.advance { display: grid; gap: .4rem; justify-items: start } .bench { display: grid; grid-template-columns: 1fr minmax(0, 30rem); gap: 2rem; align-items: start } .bench > img { filter: drop-shadow(0 24px 34px #0a0414b3); mask: linear-gradient(#000 70%, #0000) } .bench .state { justify-items: start; text-align: left; margin: 0; padding-inline: 0 } .bench .state > img { display: none } .late { margin-top: 2rem } .late .advance { margin-top: .8rem } .sponsors .btn { min-height: 2rem; padding: .1rem .8rem }
 .schedule ol { list-style: none; padding: 0; margin: .4rem 0 } .schedule li { display: grid; margin-top: .35rem }
-.more { margin-top: 4rem } .card .btn { margin-top: 1rem }
 .sponsors p { display: flex; justify-content: space-between; margin-top: .4rem }
 .projects, .notes, .judge ul { list-style: none; padding: 0; margin-top: 1.2rem; display: grid; gap: .9rem }
-.projects a { display: grid; grid-template-columns: 7.2rem 1fr; gap: 1.3rem; align-items: center; color: inherit; text-decoration: none; padding: .7rem; border-radius: 1.8rem; background: #ffffffd9 }
-.projects a:hover { background: #fff; box-shadow: 0 12px 30px -14px #5a124066 }
+.projects a { display: grid; grid-template-columns: 7.2rem 1fr; gap: 1.3rem; align-items: center; color: inherit; text-decoration: none; padding: .7rem; border-radius: 1.8rem; background: #140a228c; border: 1px solid #ffffff2b; transition: background .15s }
+.projects a:hover { background: #2b1746cc }
 .projects .out .michi { filter: grayscale(.85) } .projects small { margin-top: .3rem } .won { color: var(--ok); font-weight: 700 }
-.champion { display: grid; grid-template-columns: 15rem 1fr; gap: 1.8rem; align-items: center; margin-top: 1.5rem } .champion h2 { margin: 0 0 .4rem }
-.litter { grid-column: 1 / -1 } .litter div { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin-top: 1rem; border-bottom: 5px solid var(--ink) } .litter .michi { margin-inline: -.6rem }
+.champion + h2 { margin-top: 2.6rem !important } .champion { display: grid; grid-template-columns: 15rem 1fr; gap: 1.8rem; align-items: center; margin-top: 1.5rem } .champion h2 { margin: 0 0 .4rem }
+/* the crew, at the windows of the space station */
+.crew { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 34rem) 1fr; gap: 2rem 4rem; align-items: center; margin-top: 4rem } .crew h2 { margin: 0 0 1rem; font-size: clamp(2.2rem, 4.6vw, 3.8rem) }
+.cupola { position: relative; filter: drop-shadow(0 20px 40px #0a0414cc) } .cupola > img { width: 100%; height: auto } .cupola > span { position: absolute; width: 14.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 12px #000 } .cupola .michi { width: 100%; height: 100%; border-radius: 0 } .cupola .michi img { top: 6% }
+.cupola .w0 { left: 50.2%; top: 50%; width: 24.4% } .cupola .w1 { left: 64%; top: 75%; width: 25% } .cupola .w2 { left: 35%; top: 24.5% } .cupola .w3 { left: 59%; top: 22% } .cupola .w4 { left: 74%; top: 48% } .cupola .w5 { left: 38%; top: 79% } .cupola .w6 { left: 24.6%; top: 51% }
+.hull { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 1.6rem 1.2rem; padding: 2rem; border-radius: 1.6rem; background: linear-gradient(#2a174499, #140a22b3), url(/scenes/steel.webp) center / 620px; box-shadow: inset 0 2px 0 #ffffff40, inset 0 -3px 8px #000a, 0 20px 50px #0a041499 }
+.hull figure { display: grid; justify-items: center; gap: .4rem } .hull .michi { width: 100%; aspect-ratio: 1; border-radius: 50%; border: .5rem solid #8d86a0; border-image: none; box-shadow: 0 0 0 3px #3b3250, inset 0 0 18px #000c, 0 6px 14px #000a } .hull .michi img { top: 7% } .hull figcaption { font: 1rem var(--display) }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem }
 .portrait { position: sticky; top: 1.5rem } .portrait p { text-align: center; margin-top: .7rem; color: var(--soft) }
 .notes li { display: grid; grid-template-columns: 4.2rem 1fr; gap: 1rem; align-items: center } .notes p { background: #fff; border-radius: 1.3rem 1.3rem 1.3rem .3rem; padding: .8rem 1.1rem; box-shadow: 0 6px 18px -10px #5a124066 }
-.state { display: grid; justify-items: center; text-align: center; gap: .8rem; padding: 2rem 1rem; max-width: 34rem; margin-inline: auto } .state .michi { width: 14rem } .state ol { text-align: left }
+.state { display: grid; justify-items: center; text-align: center; gap: .8rem; padding: 2rem 1rem; max-width: 34rem; margin-inline: auto } .state .michi, .state > img { width: 15rem } .state ol { text-align: left }
 .mycats { display: grid; gap: 2.4rem; margin-top: 1.8rem }
 .mycat { display: grid; grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr); gap: 2rem; align-items: start } .mycat > div { display: grid; gap: .8rem; justify-items: start } .mycat details { width: 100% }
 .helper .deco { position: static; width: 100%; max-width: 19rem; margin-inline: auto }
@@ -135,7 +114,7 @@ label { display: grid; gap: .3rem; font-weight: 640 }
 input, textarea { width: 100%; padding: .7rem .95rem; border: 1.5px solid #c9a3b8; border-radius: .9rem; background: #fff; font-weight: 430 } textarea { resize: vertical }
 input:focus, textarea:focus { outline: 3px solid #c2185b40; border-color: var(--bean) }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem }
-summary { cursor: pointer; font-weight: 680; color: var(--bean); padding-block: .35rem }
+summary { cursor: pointer; font-weight: 680; color: var(--link); padding-block: .35rem }
 
 /* judging */
 .judge section { margin-top: 2rem } .judge header { display: grid; grid-template-columns: 6rem 1fr; gap: 1.2rem; align-items: center } .judge header b { color: var(--late); margin-left: .4rem }
@@ -144,56 +123,63 @@ summary { cursor: pointer; font-weight: 680; color: var(--bean); padding-block: 
 .paw { display: grid; justify-items: center; gap: .2rem; width: 6.2rem; background: none; border: 0; cursor: pointer; font-weight: 680 }
 .paw svg { width: 3.8rem; fill: #fff; stroke: var(--bean); stroke-width: 2.5; transition: transform .15s } .paw:hover svg { transform: rotate(-10deg) scale(1.06) } .paw[aria-pressed=true] svg { fill: var(--bean) } .paw[aria-pressed=true] { color: var(--bean) }
 
-/* the bottom: belly, paws and a laser in the dark */
-.deep { position: relative; height: min(46rem, 96svh); overflow: hidden; color: #f3e3f5; background: linear-gradient(#1b0f2b40, #1b0f2bd9 78%), var(--night) url(/cats/nebula.webp) 50% 60% / cover; cursor: crosshair; touch-action: pan-y }
-.belly { position: absolute; inset: -14rem -8% auto; height: 21rem; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(#ffffff5c, #ffffff30 60%, #8a2c5c80), url(/cats/fur.webp) center / 1500px, #f3a9cb; background-blend-mode: normal, soft-light; box-shadow: 0 20px 60px #0d0618b0 }
-.pawl, .pawr { width: clamp(8rem, 17vw, 15rem); top: -1.5rem; filter: drop-shadow(0 16px 20px #0d061880) } .pawl { left: 14% } .pawr { right: 14%; transform: scaleX(-1) }
+/* the last moon, where a cat chases a laser */
+.deep { position: relative; height: min(40rem, 90svh); overflow: hidden; cursor: crosshair; touch-action: pan-y } .deep .moon { height: 17rem; object-fit: cover; object-position: 50% 0; z-index: 0 }
 .dot, .chaser { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform }
 .dot::before { content: ''; position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 4px #ff2b3e, 0 0 26px 12px #ff2b3e99 }
 .chaser { width: clamp(12rem, 25vw, 23rem); filter: drop-shadow(0 14px 18px #0d061899) }
-.foot { position: absolute; inset: auto 0 1.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem } .foot a { color: #ffc4dc; margin-left: 1.4rem } .foot p:last-child a:first-child { margin-left: 0 }
+.foot { z-index: 2; position: absolute; inset: auto 0 1.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem } .foot a { color: #fff; margin-left: 1.4rem } .foot p:last-child a:first-child { margin-left: 0 }
 
 .toast { position: fixed; z-index: 20; left: 50%; bottom: 1.5rem; transform: translateX(-50%); display: flex; align-items: center; gap: .8rem; max-width: calc(100% - 2rem); padding: .5rem 1.5rem .5rem .7rem; border-radius: 99px; background: #fff; font-weight: 640; box-shadow: 0 14px 44px #1b0f2b80; border: 2px solid var(--ok) } .toast.bad { border-color: var(--late) } .toast .michi { width: 3.6rem; flex: none }
 
 @media (max-width: 62rem) {
-  .split { grid-template-columns: minmax(0, 1fr) } .panel { max-width: 30rem; margin-top: 8rem } .portrait { position: static; max-width: 20rem }
-  .how ol { grid-template-columns: 1fr 1fr }
+  .bench { grid-template-columns: 1fr } .bench > img { max-width: 22rem; margin-inline: auto }
+  .split { grid-template-columns: minmax(0, 1fr) } .pass { max-width: 30rem } .crew { grid-template-columns: 1fr } .portrait { position: static; max-width: 20rem }
+  .board td, .board th { padding-inline: .7rem }
 }
 @media (max-width: 46rem) {
   .top .wrap { flex-wrap: wrap; column-gap: .8rem } .top .btn.small { padding-inline: .8rem; font-size: .9rem } nav { order: 5; width: 100%; justify-content: space-between; gap: .6rem; font-size: .97rem } .brand { font-size: 1.3rem }
-  .hero { min-height: 46rem } .hero-text { padding-top: 8.2rem } .hero::before { background: linear-gradient(#1b0f2bcc 30%, #1b0f2b00 70%) }
+  .hero { min-height: 46rem } .hero-text { padding-top: 8.2rem } .hero::before { inset: 0 -20% 40% }
   .crowd .c0 { width: min(92vw, 24rem); right: max(-8%, calc(50% - 13rem)); bottom: -3% } .crowd .c1 { width: min(50vw, 14rem); left: max(-20%, -5rem); bottom: -2% } .crowd :is(.c2, .c3, .c4, .c5) { display: none } .crowd .c6 { width: min(46vw, 13rem); right: max(-18%, -5rem); bottom: -5% }
   .champion, .mycat { grid-template-columns: 1fr } .champion .michi { max-width: 16rem } .projects a { grid-template-columns: 5.4rem 1fr; gap: 1rem }
-  .judge li { grid-template-columns: 5rem minmax(0, 1fr) } .judge li .paw { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; align-items: center; width: 100% } .litter div { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)) }
+  .judge li { grid-template-columns: 5rem minmax(0, 1fr) } .judge li .paw { grid-column: 1 / -1; grid-auto-flow: column; justify-content: center; align-items: center; width: 100% } .hull { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); padding: 1.1rem } .board table { font-size: 1rem } .board :is(td, th):nth-child(3), .board :is(td, th):first-child { display: none }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
 
-.edges { position: absolute; inset: 0; pointer-events: none; z-index: -1 }
-.edges .a { top: 64rem } .edges .b { top: 72rem } .edges .c { top: 92rem }
-.edges.inner .a { top: 30rem } .edges.inner .b { top: 46rem } .edges.inner .c { top: 12rem }
-@media (max-width: 82rem) { .edges { opacity: .5 } } @media (max-width: 62rem) { .edges { display: none } }
-
 /* planets: the ship crashed and each format is where the cats got stranded */
-.space { position: relative; color: #fff; padding-block: 5.5rem 5rem; background: linear-gradient(#1b0f2b00, #1b0f2b66 80%, var(--night)), url(/cats/nebula.webp) 30% 80% / cover, var(--night) }
-.space h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem) } .space .lead { text-shadow: 0 1px 12px #1b0f2b } .space .state p { color: #fff }
-#hackathons.space { padding-top: 5.5rem }
-.planets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; margin-top: 9rem }
+.space { position: relative; padding-block: 3rem 5rem } .space h2, .journey h2, .flights h2 { font-size: clamp(2.4rem, 5.4vw, 4.6rem) }
+.planets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; margin-top: 11rem }
 .planet { display: flex; flex-direction: column; text-shadow: 0 1px 10px #1b0f2b }
 .globe { position: relative; display: block } .planet .globe > img:first-child { width: 100%; aspect-ratio: 1; object-fit: contain; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1) }
 .kibble .globe > img:first-child { transform: scale(1.42) } .planet:hover .globe > img:first-child { transform: rotate(5deg) } .kibble.planet:hover .globe > img:first-child { transform: scale(1.42) rotate(5deg) }
 .rider { position: absolute; filter: drop-shadow(0 10px 10px #0d061899); pointer-events: none }
-.rider-sitter { width: 33%; left: 35%; bottom: 89% } .rider-kitten { width: 40%; left: 34%; bottom: 80% } .rider-stalker { width: 29%; left: 37%; bottom: 90% }
+.rider.yawn { width: 62%; left: 18%; bottom: 84% } .rider.kit { width: 62%; left: 19%; bottom: 84% } .rider.coon { width: 29%; left: 36%; bottom: 91% }
 .planet h3 { font-size: clamp(1.9rem, 3vw, 2.6rem); margin-top: 1rem } .planet p { margin-top: .4rem; min-height: 3.2em }
 .planet dl { margin: .9rem 0 1.4rem } .planet dl div { border-color: #ffffff2e } .planet dt { color: #e6d3ea } .planet .btn { margin-top: auto; align-self: start }
-.past { padding-top: 5rem }
 
-.landing { position: relative; overflow: hidden; color: #fff; min-height: 34rem; padding-top: 4.2rem; background: linear-gradient(90deg, #1b0f2bd9 20%, #1b0f2b00 75%), url(/cats/nebula.webp) 70% 35% / cover, var(--night) }
+/* how to get out: four pictures tell it, a strand of yarn joins them */
+.scene.jury .strand { bottom: -21rem; height: 47rem } .journey { padding-block: 5rem 3rem } .journey ol { list-style: none; padding: 0; margin: 0 }
+.scene { position: relative; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0 3rem; align-items: center; width: min(92rem, 100% - 2.5rem); margin: 3rem auto 0; padding-bottom: clamp(9rem, 17vw, 17rem) } .scene:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) } .scene:nth-child(even) > img:first-child { order: 2 } .scene:last-child { padding-bottom: 3rem }
+.scene > img:first-child { position: relative; z-index: 1; width: 100%; height: auto; filter: drop-shadow(0 26px 36px #0a0414a6) } 
+.scene h3 { font-size: clamp(2.3rem, 4.4vw, 4rem); line-height: 1 } .scene p { margin-top: 1rem; font-size: 1.15rem; max-width: 26rem; text-shadow: 0 1px 12px #140a22 }
+.strand { position: absolute; z-index: 0; left: 3%; bottom: -8rem; width: 94%; max-width: none; filter: drop-shadow(0 12px 10px #0a041480); pointer-events: none }
+
+/* the departures board */
+.flights { padding-block: 4rem 6rem } .board { margin-top: 2rem; padding: clamp(.8rem, 2vw, 1.8rem); border-radius: 1rem; background: linear-gradient(#3a3148a6, #1c142999), url(/scenes/zinc.webp) center / 700px; box-shadow: inset 0 2px 0 #ffffff59, inset 0 -4px 10px #000a, 0 26px 60px #0a0414b3; overflow-x: auto }
+.board table { width: 100%; border-collapse: separate; border-spacing: 0 .4rem; font: 1.2rem/1.2 var(--display) } .board th { text-align: left; padding: .2rem 1rem; color: #e9e0f2; font-weight: 400 }
+.board td { padding: .75rem 1rem; color: #ffe9a8; white-space: nowrap; background: linear-gradient(#25212c 49%, #060508 49%, #060508 52%, #1b1821 52%); box-shadow: inset 0 1px 0 #ffffff24, inset -2px 0 0 #000 } .board td:first-child { border-radius: .4rem 0 0 .4rem } .board td:last-child { border-radius: 0 .4rem .4rem 0 } .board td:nth-child(2) { width: 45% }
+.board a { color: #fff; text-decoration: none } .board a:hover { text-decoration: underline } .board .judging { color: #ffb35c } .board .finished { color: var(--signal) } .board .refunding { color: #cbbcd6 } .board time, .board td:last-child { font-variant-numeric: tabular-nums }
+
+
+.landing { position: relative; overflow: hidden; color: #fff; min-height: 36rem; padding-top: 2.6rem }
 .landing .wrap { position: relative; z-index: 3 } .landing p { max-width: 38rem; margin-top: 1rem; font-size: 1.15rem; text-shadow: 0 1px 10px #1b0f2b }
 .landing h1 { font-size: clamp(3rem, 7.5vw, 6.4rem) } .landing > .globe { position: absolute; width: clamp(15rem, 30vw, 27rem); right: 7%; top: 1rem }
 .kibble.landing > .globe { width: clamp(21rem, 43vw, 39rem); right: 0; top: 1rem }
-.ground { position: absolute; left: -6%; right: -6%; bottom: -5rem; height: 13rem; border-radius: 50% 50% 0 0 / 70% 60% 0 0; background: var(--ground, url(/cats/fur.webp)) center / 1500px; box-shadow: inset 0 26px 40px -18px #ffffff66, inset 0 -60px 70px #1b0f2b8c, 0 -8px 50px var(--glow, #f3a9cb80) }
+.ground { position: absolute; left: -6%; right: -6%; bottom: -5rem; height: 13rem; border-radius: 50% 50% 0 0 / 70% 60% 0 0; background: var(--ground) center / 1500px; box-shadow: inset 0 26px 40px -18px #ffffff66, inset 0 -60px 70px #1b0f2b8c, 0 -8px 50px var(--glow, #b9a5e080); mask: linear-gradient(#000 40%, #0000 96%) }
+.ship .ground { left: 0; right: 0; bottom: 0; height: 15rem; border-radius: 0; box-shadow: none; background: url(/scenes/moon.webp) 50% 0 / cover }
 .sand { --ground: url(/planets/sand-ground.webp); --glow: #ffaa5a99 } .yarn { --ground: url(/planets/yarn-ground.webp); --glow: #ff82c899 } .kibble { --ground: url(/planets/kibble-ground.webp); --glow: #96ff9680 }
-.landing > .ground { z-index: 2 } .castaway { position: absolute; z-index: 1; bottom: 3rem; left: 46%; width: clamp(10rem, 18vw, 17rem); filter: drop-shadow(0 14px 12px #0d0618b0) }
+.landing > .ground { z-index: 2; bottom: 0; height: 11rem } .castaway { position: absolute; z-index: 1; bottom: 6rem; left: 44%; width: clamp(12rem, 23vw, 22rem); filter: drop-shadow(0 14px 12px #0d0618b0) }
+.castaway.coon { width: clamp(8rem, 13vw, 12.5rem); left: 50% }
 h2.first { margin-top: 0 }
 
 /* the alien television: one wide glass with the video and its cat inside */
@@ -218,8 +204,8 @@ h2.first { margin-top: 0 }
 .channels b { position: absolute; left: .45rem; top: .25rem; font: 1rem/1 var(--display) } .channels .done { position: absolute; right: .3rem; top: .2rem; color: var(--ok); font-style: normal; font-weight: 800 }
 .channels em { position: absolute; inset: auto 0 0; background: var(--bean); color: #fff; font: 700 .82rem/1.5 var(--text); text-align: center }
 
-.show { position: relative; overflow: hidden; padding-block: 1.5rem 2.2rem; text-align: center; color: #fff; background: linear-gradient(#1b0f2b59, #1b0f2b40), var(--ground, url(/cats/nebula.webp)) center / 1500px, var(--night); box-shadow: inset 0 -70px 70px -50px #1b0f2b99 }
-.show h2 { text-shadow: 0 2px 14px #1b0f2b, 0 0 4px #1b0f2b } .show.ship { background-size: auto, cover, auto } .show .back { color: #fff; text-shadow: 0 1px 8px #1b0f2b }
+.show { position: relative; padding-block: 2rem 2.2rem; text-align: center }
+.show h2 { text-shadow: 0 2px 14px #1b0f2b, 0 0 4px #1b0f2b } .show .back { color: #fff; text-shadow: 0 1px 8px #1b0f2b }
 .room { position: relative; width: min(88rem, 100% - 1rem); margin: -1.4rem auto 0 } .room .tv { filter: drop-shadow(0 30px 34px #0d0618b3) } .solo .room { margin-top: -2rem }
 .arrow { top: 53% } .room .prev { left: 3.4% } .room .next { right: 3.4% }
 .show .channels { justify-content: center; margin-top: .8rem } .landing .now { margin-top: 1.2rem } .now { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem } .now .pot { font-size: 2.4rem }
@@ -227,7 +213,7 @@ h2.first { margin-top: 0 }
 .litter figure { display: block } .litter figcaption { text-align: center; font-weight: 680; font-size: .9rem; background: #ffffffb8; border-top: 5px solid var(--ink); padding-block: .25rem } .litter > p { max-width: 44rem; margin-top: .7rem } .litter div { border-bottom: 0; row-gap: 1.4rem }
 
 /* judging from the sofa: your own paws, the remote and the notebook */
-.stage { position: relative; overflow: hidden; color: #fff; padding-block: 2rem 2.5rem; background: linear-gradient(#1b0f2b66, #1b0f2b99), url(/cats/nebula.webp) 40% 20% / cover, var(--night) }
+.stage { position: relative; overflow: hidden; padding-block: 1rem 2.5rem }
 .planet small { color: #e6d3ea } .stage .head { text-align: center; max-width: 44rem } .stage .head h1 { font-size: clamp(2rem, 4vw, 3.2rem) } .stage .head p { margin-top: .4rem } .stage .head b { color: #ffd27a; font-variant-numeric: tabular-nums }
 .stage > .ground { bottom: 4rem; height: 21rem }
 .set-up { position: relative; width: min(88rem, 100% - 1rem); margin-inline: auto; padding-bottom: 8.5rem } .set-up > .tv { margin-top: -4.5rem; filter: drop-shadow(0 30px 34px #0d0618b3) }
@@ -249,7 +235,7 @@ h2.first { margin-top: 0 }
 .mine { display: flex; flex-wrap: wrap; gap: .6rem; padding-block: .8rem } .mine button { display: flex; align-items: center; gap: .6rem; padding: .2rem 1rem .2rem .4rem; border: 2px solid var(--line); border-radius: 99px; background: #fff; font-weight: 640; cursor: pointer } .mine button[aria-pressed=true] { border-color: var(--bean) } .mine .michi { width: 2.8rem }
 
 .tally { list-style: none; padding: 0; margin-block: 1.1rem 1.6rem; display: grid; gap: .5rem; max-width: 42rem } .tally li { display: grid; grid-template-columns: minmax(0, 17rem) 1fr 4.5rem; gap: 1rem; align-items: center } .tally b { text-align: right } .tally meter { width: 100%; height: 1rem }
-.thumb { width: min(100%, 22rem); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem } .brief { padding: 1rem 1.2rem; border-radius: 1rem; background: #ffffffd9 } .brief ul { padding-left: 1.2rem; columns: 2; margin-top: .4rem }
+.thumb { width: min(100%, 22rem); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem } .brief { padding: 1.1rem 1.3rem; border-radius: 1rem; background: linear-gradient(#f4ecff8c, #ffe9f58c), url(/scenes/paper.webp) center / cover } .brief ul { padding-left: 1.2rem; columns: 2; margin-top: .4rem }
 .entry[open] { padding: 7.5rem 1.4rem 1.4rem; border-radius: 1.6rem; background: linear-gradient(#fff0 6rem, #fffffff2 8.5rem), var(--ground, none) top / 900px; box-shadow: 0 14px 34px -18px #5a124080; position: relative } .entry[open] > summary { position: absolute; top: 1.2rem; left: 1.4rem; padding: .5rem 1.1rem; border-radius: 99px; background: #fff }
 
 @media (max-width: 74rem) { .remote { display: none } .set-up { padding-bottom: 1rem; display: grid; justify-items: center } .set-up > .tv { width: 100% }
@@ -261,3 +247,11 @@ h2.first { margin-top: 0 }
   .screen { position: absolute; left: 11.5%; top: 55cqw; width: 77%; height: auto } .side { padding: 1rem 1.2rem; margin-inline: .4rem; border-radius: 1.4rem; background: #1b0f2be6; display: grid; grid-template-columns: 5.4rem 1fr; column-gap: 1rem; align-items: center } .side .michi { width: 5.4rem; grid-row: span 2; border-radius: 1rem } .side .sign { margin: 0 } .side h2 { margin: 0 } .side :is(p, .links) { grid-column: 1 / -1 }
   .set-up > .tv { margin-top: .6rem } .room .arrow { top: 64vw } .set-up .arrow { top: 69vw } .room .prev, .set-up .prev { left: 0 } .room .next, .set-up .next { right: 0 } }
 @media (prefers-reduced-motion: reduce) { .noise, .notebook, .side { animation: none } }
+
+@media (max-width: 62rem) {
+  .scene, .scene:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-bottom: 38vw } .scene:nth-child(even) > img:first-child { order: 0 } .scene > div { position: relative; z-index: 3 } .scene p { max-width: 34rem }
+  .strand, .scene.jury .strand { bottom: -2vw; height: 36vw; left: 0; width: 100%; opacity: .95 }
+}
+@media (max-width: 46rem) {
+  .hero { min-height: 52rem } .crowd .c0 { width: min(84vw, 21rem) } .planets { margin-top: 10rem } .deep { height: 34rem } .landing { min-height: 44rem } .landing > .globe, .kibble.landing > .globe { bottom: 5rem } .castaway { bottom: 7rem }
+}

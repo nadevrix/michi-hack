@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import * as chain from './chain'
 import { gnot, short, type Cat, type Edition, type Hack, type Project } from './chain'
 import { Arrow, Channels, Survivors, Tv, useBoxes, useChannels } from './Tv'
-import { Countdown, Deco, Michi, State, When, pose, useL, useLive } from './ui'
+import { Countdown, Michi, State, When, pose, useL, useLive } from './ui'
 
 export type Act = (what: string, func: string, args: (string | number)[], send?: number) => Promise<boolean>
 export type Session = { me?: string; act: Act; connect: () => void; busy: boolean }
@@ -77,6 +77,7 @@ export function Home() {
           <Michi className="c6" dna={pose(1, 2, 4, 0, 1)} />
           <span className="michi c0">{['ant', 'fur', 'iris'].map((l) => <img key={l} src={`./michi/hero-${l}.webp`} alt="" draggable={false} />)}</span>
         </div>
+        <img className="moon" src="./scenes/moon.webp" alt="" draggable={false} />
       </section>
 
       <section className="space" id="hackathons"><div className="wrap">
@@ -86,31 +87,28 @@ export function Home() {
           <div className="planets">{data.calendar.map((e) => <PlanetCard key={e.kind} e={e} h={data.hacks.find((h) => h.id === e.hack)} />)}</div>
         )}
       </div></section>
-      {data && data.past.length > 0 && <section className="wrap past">
-        <h2>{L('Other flights', 'Otros vuelos')}</h2>
-        <div className="cards">{data.past.map((h, i) => <HackCard key={h.id} h={h} i={i + 3} />)}</div></section>}
-
-      <div className="edges" aria-hidden="true">
-        <Deco cat="kid" className="lurk lurk-l a" /><Deco cat="paw" className="lurk lurk-paw right b" /><Deco cat="stalker" className="lurk lurk-r c" />
-      </div>
-      <section className="wrap how">
-        <h2>{L('How to get off this planet', 'Cómo salir de este planeta')}</h2>
+      <section className="journey">
+        <div className="wrap"><h2>{L('How to get off this planet', 'Cómo salir de este planeta')}</h2></div>
         <ol>
-          <li><Michi dna={pose(1, 2, 1, 0, 1)} /><h3>{L('Adopt a cat', 'Adopta un michi')}</h3>
-            <p>{L('It is your seat on the ship. What you pay goes to the pot, and every cat costs a bit more than the last, so landing early is cheaper.', 'Es tu asiento en la nave. Lo que pagas va al pozo, y cada michi cuesta un poco más que el anterior: aterrizar temprano sale más barato.')}</p></li>
-          <li><Michi dna={pose(3, 1, 2, 2)} /><h3>{L('Show what you built', 'Muestra lo que creaste')}</h3>
-            <p>{L('Three minutes on YouTube. Get to the point: a bored cat falls asleep. You can change the video until entries close.', 'Tres minutos en YouTube. Ve al grano: un michi aburrido se duerme. Puedes cambiar el video hasta que cierren las entregas.')}</p></li>
-          <li><Michi dna={pose(7, 3, 5, 0, 2)} /><h3>{L('Judge like a cat', 'Juzga como un michi')}</h3>
-            <p>{L('You get nine rivals, one for each life. Watch them on the alien TV, tick your notebook and choose your best three.', 'Te tocan nueve rivales, uno por cada vida. Míralos en la tele alienígena, marca tu libreta y elige a tus tres mejores.')}</p></li>
-          <li><Michi dna={pose(0, 2, 0)} crown /><h3>{L('Land on your feet', 'Cae de pie')}</h3>
-            <p>{L('Only ten reach the final, and there every cat votes. The champion keeps 70% of the pot and the other finalists share 30%.', 'Solo diez llegan a la final, y ahí votan todos los michis. El campeón se lleva el 70% del pozo y los demás finalistas se reparten el 30%.')}</p></li>
+          <li className="scene crash"><img src="./scenes/crash.webp" width={1700} height={1417} alt="" loading="lazy" draggable={false} />
+            <div><h3>{L('Adopt a cat', 'Adopta un michi')}</h3><p>{L('It is your seat on the ship. What you pay goes to the pot, and every cat costs a bit more than the last, so landing early is cheaper.', 'Es tu asiento en la nave. Lo que pagas va al pozo, y cada michi cuesta un poco más que el anterior: aterrizar temprano sale más barato.')}</p></div><img className="strand" src="./scenes/yarn-a.webp" alt="" loading="lazy" /></li>
+          <li className="scene onair"><img src="./scenes/onair.webp" width={1600} height={886} alt="" loading="lazy" draggable={false} />
+            <div><h3>{L('Show what you built', 'Muestra lo que creaste')}</h3><p>{L('Three minutes on YouTube. Get to the point: a bored cat falls asleep. You can change the video until entries close.', 'Tres minutos en YouTube. Ve al grano: un michi aburrido se duerme. Puedes cambiar el video hasta que cierren las entregas.')}</p></div><img className="strand" src="./scenes/yarn-b.webp" alt="" loading="lazy" /></li>
+          <li className="scene jury"><img src="./scenes/jury.webp" width={1700} height={1398} alt="" loading="lazy" draggable={false} />
+            <div><h3>{L('Judge like a cat', 'Juzga como un michi')}</h3><p>{L('You get nine rivals, one for each life. Watch them on the alien TV, tick your notebook and choose your best three.', 'Te tocan nueve rivales, uno por cada vida. Míralos en la tele alienígena, marca tu libreta y elige a tus tres mejores.')}</p></div><img className="strand" src="./scenes/yarn-a.webp" alt="" loading="lazy" /></li>
+          <li className="scene landed"><img src="./scenes/landed.webp" width={1700} height={1600} alt="" loading="lazy" draggable={false} />
+            <div><h3>{L('Land on your feet', 'Cae de pie')}</h3><p>{L('Only ten reach the final, and there every cat votes. The champion keeps 70% of the pot and the other finalists share 30%.', 'Solo diez llegan a la final, y ahí votan todos los michis. El campeón se lleva el 70% del pozo y los demás finalistas se reparten el 30%.')}</p></div></li>
         </ol>
       </section>
+
+      {data && data.past.length > 0 && <section className="wrap flights">
+        <h2>{L('Other flights', 'Otros vuelos')}</h2>
+        <Board hacks={data.past} /></section>}
     </>
   )
 }
 
-const sitters = ['sitter', 'kitten', 'stalker', 'kid']
+const riders = ['yawn', 'kit', 'coon']
 
 function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
   const L = useL(), planet = usePlanets()[e.kind], started = chain.now() >= e.starts
@@ -118,7 +116,7 @@ function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
   return (
     <article className={`planet ${worlds[e.kind]}`}>
       <a className="globe" href={to} tabIndex={-1} aria-hidden="true">
-        <img src={`./planets/${worlds[e.kind]}.webp`} alt="" draggable={false} /><Deco cat={sitters[e.kind]} className={`rider rider-${sitters[e.kind]}`} /></a>
+        <img src={`./planets/${worlds[e.kind]}.webp`} alt="" draggable={false} /><img className={`rider ${riders[e.kind]}`} src={`./scenes/cat-${riders[e.kind]}.webp`} alt="" draggable={false} /></a>
       <h3>{planet.name}</h3>
       <p><b>{planet.format}.</b> {planet.when}</p>
       <dl>
@@ -132,20 +130,21 @@ function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
   )
 }
 
-function HackCard({ h, i }: { h: Hack; i: number }) {
+/** Every other hackathon, on the departures board. */
+function Board({ hacks }: { hacks: Hack[] }) {
   const L = useL(), stage = useStage(), title = useTitle()
   return (
-    <a className={`card fur f${i % 4}`} href={`#/hack/${h.id}`}>
-      <Deco cat={sitters[i % 4]} className={`sit sit-${sitters[i % 4]}`} />
-      <span className={`tag ${h.status}`}>{stage(h)}</span>
-      <h3>{title(h)}</h3>
-      <p>{h.about}</p>
-      <dl>
-        <div><dt>{L('Pot', 'Pozo')}</dt><dd>{gnot(h.pot)}</dd></div>
-        <div><dt>{L('Cats', 'Michis')}</dt><dd>{h.cats}</dd></div>
-        {stuck(h) ? <div><dt>{L('Next stage', 'Siguiente etapa')}</dt><dd>{L('Ready to start', 'Lista para empezar')}</dd></div> : deadline(h) > 0 && <div><dt>{waiting(h) ? L('Vote opens in', 'Se vota en') : L('Time left', 'Queda')}</dt><dd><Countdown to={deadline(h)} /></dd></div>}
-      </dl>
-    </a>
+    <div className="board"><table>
+      <thead><tr><th>{L('Flight', 'Vuelo')}</th><th>{L('Destination', 'Destino')}</th><th>{L('Crew', 'Tripulación')}</th><th>{L('Pot', 'Pozo')}</th><th>{L('Status', 'Estado')}</th></tr></thead>
+      <tbody>{hacks.map((h) => (
+        <tr key={h.id}>
+          <td>MH{String(h.id).padStart(3, '0')}</td>
+          <td><a href={`#/hack/${h.id}`}>{title(h)}</a></td>
+          <td>{h.cats}</td>
+          <td>{gnot(h.pot)}</td>
+          <td className={h.status}>{stuck(h) ? L('Ready to start', 'Lista para empezar') : stage(h)}{!stuck(h) && deadline(h) > 0 && <> <Countdown to={deadline(h)} /></>}</td>
+        </tr>))}</tbody>
+    </table></div>
   )
 }
 
@@ -161,7 +160,7 @@ function Landing({ kind, name, about, children }: { kind: number; name: string; 
         {planet ? <><p>{planet.story}</p><p><b>{name}.</b> {planet.theme}</p></> : <p>{about}</p>}
         <div className="now">{children}</div></div>
       {planet && <img className="globe" src={`./planets/${worlds[kind]}.webp`} alt="" />}
-      <i className="ground" /><Deco cat={['stretch', 'kid', 'loaf'][kind] ?? 'stretch'} className="castaway" />
+      <i className="ground" /><img className={`castaway ${riders[kind] ?? 'coon'}`} src={`./scenes/cat-${riders[kind] ?? 'coon'}.webp`} alt="" draggable={false} />
     </header>
   )
 }
@@ -186,8 +185,8 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
         <h2>{L('What is at stake', 'Qué está en juego')}</h2>
         <p className="lead">{L('Everything paid for the cats. The champion keeps 70% and the other finalists share the rest.', 'Todo lo que se pagó por los michis. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')}</p>
       </div>
-      <aside className="panel fur f1" id="board">
-        <Deco cat="loaf" className="sit sit-loaf" />
+      <aside className="pass" id="board">
+        <header><b>{L('Boarding pass', 'Pase de abordar')}</b><span>{L('Seat', 'Asiento')} 1</span></header>
         <strong className="pot">{gnot(price)}</strong>
         <p>{L('to adopt the first cat', 'para adoptar al primer michi')}</p>
         <div className="clock"><span>{started ? L('Time to enter', 'Queda para entrar') : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
@@ -242,7 +241,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           </div>
         )}
 
-        <h2 className="first">{L('Still in the race', 'Siguen en carrera')}</h2>
+        <h2 className="first">{h.status === 'finished' ? L('Finalists', 'Finalistas') : L('Still in the race', 'Siguen en carrera')}</h2>
         {projects.length === 0 ? <State>{L('Nothing on TV yet. The first video gets the whole screen.', 'Todavía no hay nada en la tele. El primer video tendrá toda la pantalla.')}</State>
           : <ul className="projects">{alive.map((p) => (
             <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion} sky />
@@ -251,8 +250,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
       </div>
 
-      <aside className="panel fur f1" id="board">
-        <Deco cat="loaf" className="sit sit-loaf" />
+      <aside className="pass" id="board">
+        <header><b>{L('Boarding pass', 'Pase de abordar')}</b>{h.status === 'building' && !over && <span>{L('Seat', 'Asiento')} {h.cats + 1}</span>}</header>
         <strong className="pot">{gnot(h.pot)}</strong>
         <p>{L('in the pot', 'en el pozo')}</p>
         <div className="clock"><span>{stage(h)}{waiting(h) && L(', vote opens in', ', se vota en')}</span>{due > 0 && <b><Countdown to={due} /></b>}</div>
@@ -291,10 +290,12 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
         {h.status === 'building' && !over && <SponsorForm h={h} s={s} done={reload} />}
       </aside>
 
-      <section className="litter">
-        <h2>{L('The crew', 'La tripulación')}</h2>
-        <p>{L('Every cat is an NFT with its own number. No two have the same mix of fur, eyes, antennae, horns and tentacles: the contract checks before each adoption.', 'Cada michi es un NFT con su propio número. No hay dos con la misma mezcla de pelaje, ojos, antenas, cuernos y tentáculos: el contrato lo revisa antes de cada adopción.')}</p>
-        <div>{cats.slice(0, 60).map((c) => <figure key={c.id}><Michi dna={c.dna} crown={c.crown} /><figcaption>#{c.id}</figcaption></figure>)}</div>
+      <section className="crew">
+        <div className="cupola" aria-hidden="true"><img src="./scenes/cupola.webp" alt="" loading="lazy" draggable={false} />
+          {cats.slice(-7).reverse().map((c, i) => <span key={c.id} className={`w${i}`}><Michi dna={c.dna} crown={c.crown} sky /></span>)}</div>
+        <div><h2>{L('The crew', 'La tripulación')}</h2>
+          <p>{L('Every cat is an NFT with its own number. No two have the same mix of fur, eyes, antennae, horns and tentacles: the contract checks before each adoption.', 'Cada michi es un NFT con su propio número. No hay dos con la misma mezcla de pelaje, ojos, antenas, cuernos y tentáculos: el contrato lo revisa antes de cada adopción.')}</p></div>
+        <div className="hull">{cats.slice(0, 60).map((c) => <figure key={c.id}><Michi dna={c.dna} crown={c.crown} sky /><figcaption>#{c.id}</figcaption></figure>)}</div>
       </section>
     </div>
   </>)
@@ -458,10 +459,11 @@ export function JudgePage({ s }: { s: Session }) {
   }, [s.me])
   const now = data?.ballots.find(({ c }) => c.id === chosen) ?? data?.ballots[0]
   if (!now) return (
-    <div className="wrap page"><h1>{L('Judge', 'Juzgar')}</h1>
+    <div className="wrap page bench"><div><h1>{L('Judge', 'Juzgar')}</h1>
       {!s.me ? <NeedWallet s={s} /> : !data ? <State error={error} />
         : data.late.length > 0 ? data.late.map((h) => <div key={h.id} className="late"><h2><a href={`#/hack/${h.id}`}>{title(h)}</a></h2><Advance h={h} s={s} done={reload} /></div>)
         : <State>{L('Nobody to judge right now. Your cats went back to their nap.', 'Ahora no hay a quién juzgar. Tus michis volvieron a su siesta.')}</State>}
+      </div><img src="./scenes/cat-judge.webp" alt="" draggable={false} />
     </div>
   )
   return (<>

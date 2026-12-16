@@ -82,10 +82,6 @@ export function Michi({ dna, crown, sky, className = '' }: { dna: string; crown?
 export const pose = (fur: number, eyes: number, iris: number, antennae = 0, horns = 0, tentacles = 0) =>
   String(fur + 8 * (eyes - 1 + 3 * (iris + 6 * (antennae + 4 * (horns + 4 * tentacles)))))
 
-export const Deco = ({ cat, className }: { cat: string; className: string }) => (
-  <img className={`deco ${className}`} src={`./cats/${cat}.webp`} alt="" draggable={false} loading="lazy" />
-)
-
 export function Logo() {
   return (
     <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
@@ -122,7 +118,7 @@ export function State({ error, children }: { error?: string; children?: ReactNod
   const L = useL(), problem = useProblem()
   return (
     <div className="state">
-      <Michi dna={pose(5, error ? 1 : 2, 3)} />
+      <img src={`./scenes/cat-${error ? 'judge' : 'yawn'}.webp`} alt="" draggable={false} />
       <p>{children ?? (error && /not found/.test(error) ? problem(error) : error
         ? L('The network isn\'t answering. Check your connection; this page retries by itself.', 'La red no responde. Revisa tu conexión; esta página reintenta sola.')
         : L('Waking up the cats…', 'Despertando a los michis…'))}</p>

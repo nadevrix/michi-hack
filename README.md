@@ -4,7 +4,7 @@
 
 **Cats are going to judge you.** Hackathons that fund and judge themselves, on Gno.land, with an alien cat as your ticket.
 
-![Judging on the alien TV: the video on the left, the judge's notebook on the right](docs/judging.jpg)
+![The cats that are going to judge you, standing on the moon](web/public/og.jpg)
 
 Buying a cat (an NFT) gets you into a hackathon. Ticket money becomes the prize, participants judge each other in random groups, and the contract pays the winners. Nobody, not even the house, can touch the pot or remove a rival.
 
@@ -13,6 +13,8 @@ Buying a cat (an NFT) gets you into a hackathon. Ticket money becomes the prize,
 | Site | https://michi-hack.vercel.app |
 | Testnet realm | `gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack` on onyx-1, waiting for the [network's review](https://gpas.onyx.testnets.gno.land/?path=gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack) |
 | Mainnet realm | not yet |
+
+![Judging on the alien TV, with sample data: the video on the left, the judge's notebook on the right](docs/judging.jpg)
 
 ## Why
 

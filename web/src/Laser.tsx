@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Deco, useL } from './ui'
+import { useL } from './ui'
 import { EXPLORER, PREVIEW, REALM } from './chain'
 
 /** The bottom of the page: a cat that chases a laser dot and never gets it. */
@@ -22,9 +22,9 @@ export function Laser() {
       if (Math.abs(c.x - d.x) > size * 0.12) side = c.x > d.x ? 1 : -1
       const want = { x: d.x + side * (gap + size / 2), y: d.y - size * 0.28 }
       c.x += (want.x - c.x) * (0.035 + 0.06 * lunge); c.y += (want.y - c.y) * 0.05
-      const top = h * 0.3, bottom = h - size * 0.62
+      const top = h * 0.12, bottom = h - size * 0.9 - 80
       const y = Math.min(Math.max(c.y, top), Math.max(top, bottom))
-      dot.current!.style.transform = `translate(${d.x}px, ${Math.max(d.y, h * 0.28)}px)`
+      dot.current!.style.transform = `translate(${d.x}px, ${Math.max(d.y, h * 0.1)}px)`
       cat.current!.style.transform = `translate(${c.x - size / 2}px, ${y}px) scaleX(${side}) rotate(${-5 * lunge}deg)`
       if (!still) frame = requestAnimationFrame(draw)
     }
@@ -37,8 +37,7 @@ export function Laser() {
 
   return (
     <footer className="deep" ref={box}>
-      <div className="belly fur" aria-hidden="true" />
-      <Deco cat="paw" className="pawl" /><Deco cat="paw" className="pawr" />
+      <img className="moon" src="./scenes/moon.webp" alt="" loading="lazy" draggable={false} />
       <span className="dot" ref={dot} aria-hidden="true" />
       <span className="chaser" ref={cat} aria-hidden="true"><img src="./cats/stretch.webp" alt="" /></span>
       <div className="wrap foot">
