@@ -8,6 +8,10 @@ const PAGE = 24
 /** Kings first, gold before silver before bronze. Then by planet, the longest journey first. */
 const rank = ({ cat }: Offer) => (cat.crown ? 10 + cat.crown : 1 + cat.kind)
 
+/** A new order on every visit, so no cat is stuck at the back. It holds still while the page is open. */
+const visit = Math.floor(Math.random() * 2 ** 31)
+const luck = (id: number) => { let x = Math.imul(id + 1, 0x9e3779b1) ^ visit; x = Math.imul(x ^ (x >>> 15), 0x85ebca6b); return (x ^ (x >>> 13)) >>> 0 }
+
 /** Second-hand cats. They are looks only, so a rich cat votes like any other. */
 export function ShopPage({ s }: { s: Session }) {
   const L = useL(), kings = useKings(), planets = usePlanets()
@@ -15,7 +19,7 @@ export function ShopPage({ s }: { s: Session }) {
   const { data, error, reload } = useLive(chain.getOffers, [])
   const on = (o: Offer, name: string) => name === 'all' || (name === 'kings' ? o.cat.crown > 0 : o.cat.kind === Number(name))
   const list = (data ?? []).filter((o) => on(o, shelf)).sort((a, b) =>
-    sort === 'cheap' ? a.price - b.price : sort === 'new' ? b.cat.id - a.cat.id : rank(b) - rank(a) || a.price - b.price)
+    sort === 'cheap' ? a.price - b.price : sort === 'new' ? b.cat.id - a.cat.id : rank(b) - rank(a) || luck(a.cat.id) - luck(b.cat.id))
   const shelves: [string, string, string?][] = [['all', L('All', 'Todos')], ['kings', L('Legendary kings', 'Reyes legendarios'), './michi/king3-2.webp'],
     ...planets.map((p, i): [string, string, string] => [String(i), p.name, `./planets/${worlds[i]}.webp`])]
   return (
