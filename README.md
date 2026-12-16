@@ -11,6 +11,7 @@ A ticket gets you into a hackathon and comes with a cat, an NFT. Ticket money be
 | | |
 |---|---|
 | Site | https://michi-hack.pages.dev. Add `?practice` to play a whole hackathon with pretend GNOT and invented rivals, no wallet needed |
+| Video | [Two minutes, start to finish](https://youtu.be/fI_ylBXs0xk) |
 | Mainnet | [`gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack`](https://gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack) and its shop, [`michishop`](https://gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michishop) |
 | Testnet (onyx-1) | [`gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack`](https://onyx.testnets.gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack) and [`michishop`](https://onyx.testnets.gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michishop) |
 
@@ -57,7 +58,7 @@ Gno.land also charges whoever stores data: about 1.1 GNOT for a ticket (1.5 for 
 
 ### The cats
 
-The contract keeps each cat as a number and draws it as an SVG, so the picture needs nothing outside the chain. No two cats look alike until all 9,216 looks exist, and each one carries the sky of the planet where it was minted. The site and [the portraits](scripts/portraits.py) stack photo layers for the same traits, and the house can point `TokenURI` to where those portraits are hosted; `Drawing` always returns the one on chain.
+The contract keeps each cat as a number and draws it as an SVG, so the picture needs nothing outside the chain. No two cats look alike until all 9,216 looks exist, and each one carries the sky of the planet where it was minted. The site stacks photo layers for the same traits, and [a script](scripts/portraits.py) does the same ahead of time for every cat that can exist: 36,864 portraits, kept in [their own repository](https://github.com/nadevrix/michi-art). The house points `TokenURI` there with `SetArt`, so wallets and gnoweb show the photo; `Drawing` always returns the one on chain.
 
 The entry belongs to the wallet that paid for it, and the cat is a present that comes along. It can't move while its hackathon runs, so a sale never carries a seat or a vote, and its money has to be claimed first.
 
@@ -116,7 +117,8 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 
 - 44 tests for the realm and 7 for the shop run on every push. They force ties at every stage and count coins: in each one, the contract ends with exactly what it had before the hackathon.
 - Three hackathons of 30, 120 and 250 projects were played on a local chain with one wallet per player. Counting a round costs under a million gas per project, so the 500 a hackathon accepts fit many times in a block.
-- The same code was published on the test network with a throwaway wallet before the official one, to see it enabled and to buy, submit and be refused there.
+- The same code was published on the test network with a throwaway wallet before the official one, to see it enabled and to buy, submit and be refused there. Then a ticket was bought on the official testnet realm from the site, signed with Adena.
+- Two testers played the practice mode from start to finish, on a desktop and on a phone, and a third did the same with real transactions on a local chain: every amount the site showed matched the chain.
 - Three independent reviews by AI agents looked for ways to take or trap coins and replayed several hundred hackathons, from 3 to 500 projects, against a second implementation of the rules. What they found is fixed. This is not a professional audit.
 
 One thing worth knowing if you publish on Gno.land today: both networks hold a new package until an automatic approver enables it, and it sends some code to a manual queue without saying why. For us it was a helper that wrote through a pointer parameter (`*first = false`), in a read-only function. Building the same JSON with `strings.Join` got the realm enabled in 40 seconds. We found it by publishing copies with one function emptied at a time.
