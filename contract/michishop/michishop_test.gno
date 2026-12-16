@@ -31,7 +31,11 @@ func pay(to address, amount int64) {
 	testing.SetOriginSend(coins)
 }
 
-func adopt(cur realm, who address, kind int) int {
+var plays int64 // the clock restarts in each test and the realm doesn't: every play gets its own months
+
+func play(cur realm, who address, kind int) int {
+	plays++
+	testing.SkipHeights(plays * 80 * 24 * 3600 / 5)
 	testing.SetRealm(testing.NewUserRealm(who))
 	cal := michihack.GetCalendar()
 	part := cal[strings.Index(cal, `{"kind":`+strconv.Itoa(kind)):]
@@ -40,6 +44,20 @@ func adopt(cur realm, who address, kind int) int {
 	pay(home, 100*unit)
 	id := michihack.Enter(cross(cur), kind, starts)
 	testing.SetOriginSend(chain.Coins{})
+	return id
+}
+
+// adopt plays a hackathon until the end: nobody else comes, so the money
+// returns and the cat is free to go.
+func adopt(cur realm, who address, kind int) int {
+	id := play(cur, who, kind)
+	testing.SkipHeights(32 * 24 * 3600 / 5)
+	c := michihack.GetCat(id)
+	c = c[strings.Index(c, `"hack":`)+7:]
+	hack, _ := strconv.Atoi(c[:strings.Index(c, ",")])
+	testing.SetRealm(testing.NewUserRealm(who))
+	michihack.Advance(cross(cur), hack)
+	michihack.Claim(cross(cur), id)
 	return id
 }
 
@@ -113,28 +131,28 @@ func TestOnlyWallets(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "call this directly from a wallet", func() { Sell(cross(cur), 0, unit) })
 }
 
-// Ana offers a ticket, then plays with it. Whatever happens to the cat, the
-// old offer must die.
-func TestOldOffersDie(cur realm, t *testing.T) {
-	testing.SkipHeights(40 * 24 * 3600 / 5) // editions of their own
-	cat := adopt(cur, ana, 0)
-	put(cur, ana, cat, 2*unit)
-	was := fingerprint(cat)
+// A cat can't be sold while it competes, so a sale never carries an entry.
+func TestCompetingCatsStayHome(cur realm, t *testing.T) {
+	cat := play(cur, ana, 0)
 	testing.SetRealm(testing.NewUserRealm(ana))
-	michihack.Submit(cross(cur), cat, "Ana's project", "Something useful for everyone", "anavideo___", "")
-	uassert.NotEqual(t, was, fingerprint(cat))
+	michihack.Approve(cross(cur), shop, cat)
+	uassert.AbortsWithMessage(t, cur, "this cat can't move yet", func() { Sell(cross(cur), cat, unit) })
+	Wear(cross(cur), cat) // but it can be shown off
+	uassert.Equal(t, cat, SkinOf(ana))
+	Wear(cross(cur), -1)
+}
 
-	testing.SkipHeights(24 * 3600 / 5) // one project only: everybody gets their money back
-	c := michihack.GetCat(cat)
-	hack, _ := strconv.Atoi(c[strings.Index(c, `"hack":`)+7:][:strings.Index(c[strings.Index(c, `"hack":`)+7:], ",")])
-	testing.SetRealm(testing.NewUserRealm(beto))
-	michihack.Advance(cross(cur), hack)
-	michihack.Claim(cross(cur), cat)
-	uassert.False(t, michihack.IsLocked(cat))
-	uassert.Equal(t, `{"offers":[],"next":-1}`, GetOffers(0, 10))
-	pay(shop, 2*unit)
-	uassert.AbortsWithMessage(t, cur, "this offer is no longer good", func() { Buy(cross(cur), cat) })
-	testing.SetOriginSend(chain.Coins{})
+func TestWornOrOnSale(cur realm, t *testing.T) {
+	cat := adopt(cur, ana, 1)
+	testing.SetRealm(testing.NewUserRealm(ana))
+	Wear(cross(cur), cat)
+	put(cur, ana, cat, unit)
+	uassert.Equal(t, -1, SkinOf(ana), "selling takes it off")
+	uassert.AbortsWithMessage(t, cur, "take this cat off the shop first", func() { Wear(cross(cur), cat) })
+	testing.SetRealm(testing.NewUserRealm(ana))
+	Cancel(cross(cur), cat)
+	Wear(cross(cur), cat)
+	uassert.Equal(t, cat, SkinOf(ana))
 }
 
 func TestOffersDontComeBack(cur realm, t *testing.T) {

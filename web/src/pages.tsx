@@ -444,13 +444,14 @@ function MyCat({ c, h, s, reload, price, worn }: { c: Cat; h: Hack; s: Session; 
         <h2>{L(`Cat #${c.id}`, `Michi #${c.id}`)}</h2>
         {c.crown > 0 && <small>{kings[c.crown]}</small>}
         <p>{L('Came with ', 'Regalo de ')}<a href={`#/hack/${h.id}`}>{title(h)}</a></p>
-        {chain.hasShop && <button className={`btn ${worn ? 'ghost' : ''}`} disabled={s.busy} onClick={async () => (await s.act(worn ? L('Back to being yourself', 'Vuelves a ser tú') : L('Looking good', 'Qué guapura'), 'Wear', [worn ? -1 : c.id])) && reload()}>
+        {chain.hasShop && !price && <button className={`btn ${worn ? 'ghost' : ''}`} disabled={s.busy} onClick={async () => (await s.act(worn ? L('Back to being yourself', 'Vuelves a ser tú') : L('Looking good', 'Qué guapura'), 'Wear', [worn ? -1 : c.id])) && reload()}>
           {worn ? L('Wearing it, take it off', 'Puesto, quitar') : L('Use as my skin', 'Usar como skin')}</button>}
-        {price ? <><p>{L(`On sale for ${gnot(price)}`, `En venta por ${gnot(price)}`)}</p>
+        {price ? <><p>{L(`On sale for ${gnot(price)}. Take it back to wear it.`, `En venta por ${gnot(price)}. Para usarlo, quítalo de la venta.`)}</p>
           <button className="btn ghost small" disabled={s.busy} onClick={async () => (await s.act(L('Off the shelf', 'Ya no está en venta'), 'Cancel', [c.id])) && reload()}>{L('Stop selling', 'Quitar de la venta')}</button></>
           : c.lock ? <p className="busy">{c.due > 0 ? L('Claim its money in the hackathon to be able to sell it.', 'Cobra su dinero en la hackatón para poder venderlo.') : L('It is competing. You can sell it when the hackathon ends.', 'Está compitiendo. Podrás venderlo cuando termine la hackatón.')}</p>
           : <>{chain.hasShop && <details><summary>{L('Sell', 'Vender')}</summary>
             <Form s={s} button={L('Put it on sale', 'Poner en venta')} onSend={async (f) => (await s.act(L('It is in the shop window', 'Ya está en la vitrina'), 'Sell', [c.id, Math.round(Number(f.price) * 1e6)])) && reload()}>
+              {worn && <p>{L('You will stop wearing it.', 'Dejarás de usarlo como skin.')}</p>}
               <Field name="price" label={L('Price in GNOT', 'Precio en GNOT')} type="number" min={0.01} max={1e6} step="0.01" placeholder="2" />
             </Form></details>}
           <details><summary>{L('Give away', 'Regalar')}</summary>
@@ -484,7 +485,6 @@ function ProjectForm({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () 
         <Field name="code" label={L('GitHub repository (optional)', 'Repositorio de GitHub (opcional)')} value={p?.code} optional placeholder="https://github.com/…/…"
           pattern="(https:\/\/(www\.)?github\.com\/)?[A-Za-z0-9\-]+\/[\w.\-]+\/?" />
       </Form>
-      <small>{L('Once you send it, the cat of this ticket cannot be sold until the hackathon ends.', 'Cuando lo envíes, el michi de esta entrada no se podrá vender hasta que termine la hackatón.')}</small>
     </details>
   )
 }

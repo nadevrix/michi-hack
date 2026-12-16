@@ -114,6 +114,8 @@ export function useProblem() {
     [/send at least/, L('Somebody bought first and the price went up. Try again with the new one.', 'Alguien compró antes y el precio subió. Inténtalo con el nuevo.')],
     [/closed to new entries/, L('Entries for that one just closed. Look at the planets again.', 'Las inscripciones de esa acaban de cerrar. Mira otra vez los planetas.')],
     [/no open round/, L('There is no vote open right now.', 'Ahora no hay ninguna votación abierta.')],
+    [/competing|can't move yet/, L('This cat is competing. It can be sold when its hackathon ends.', 'Este michi está compitiendo. Se puede vender cuando termine su hackatón.')],
+    [/off the shop first/, L('This cat is on sale. Take it off the shop to wear it.', 'Este michi está en venta. Quítalo de la tienda para usarlo.')],
     [/one cat per wallet/, L('You already have a cat in this hackathon. It is one per wallet.', 'Ya tienes un michi en esta hackatón. Es uno por billetera.')],
     [/already voted/, L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')],
     [/video is already/, L('That video is already in this hackathon.', 'Ese video ya está en esta hackatón.')],

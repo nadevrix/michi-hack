@@ -5,7 +5,7 @@
 import { crownOf, traitsOf, type Cat, type Edition, type Hack, type Note, type Offer, type Project } from './chain'
 
 export const ME = 'g1practice00000000000000000000000000000'
-const KEY = 'michi:practice:4', GNOT = 1e6
+const KEY = 'michi:practice:5', GNOT = 1e6
 const LOOKS = 8 * 3 * 6 * 4 * 4 * 4 * 4
 
 type Kitty = Omit<Cat, 'due' | 'lock' | 'traits' | 'kind'>
@@ -205,7 +205,7 @@ export const getSkin = (owner: string) => (owner === ME && load().skin >= 0 && f
 const room = (id: number) => load().rooms[id] ?? fail('hackathon not found')
 const catView = (r: Room, c: Kitty): Cat => {
   const due = c.claimed ? 0 : r.status === 'finished' ? c.prize + (c.judged === r.round ? r.deposit : 0) : r.status === 'refunding' ? r.basePrice + r.step * c.seat + r.deposit : 0
-  return { ...c, kind: r.kind, due, traits: traitsOf(c.dna), lock: r.status === 'building' && c.project < 0 ? '' : r.status === 'finished' && !due ? '' : 'busy' }
+  return { ...c, kind: r.kind, due, traits: traitsOf(c.dna), lock: r.status === 'building' || r.status === 'judging' || due ? 'busy' : '' }
 }
 export function getHack(id: number): Hack {
   const { cats, projects, alive, mine: _, notes: __, voted, ...r } = room(id)
@@ -261,9 +261,14 @@ export function call(func: string, args: string[]) {
     w.balance += x.amount
     x.refunded = true
   } else if (func === 'Sell') {
+    if (catView(own().r, own().c).lock) fail("this cat can't move yet")
+    if (w.skin === n[0]) w.skin = -1
     w.offers = [...w.offers.filter((o) => o.cat !== n[0]), { cat: own().c.id, price: n[1], seller: ME }]
   } else if (func === 'Cancel') w.offers = w.offers.filter((o) => o.cat !== n[0])
-  else if (func === 'Wear') w.skin = n[0]
+  else if (func === 'Wear') {
+    if (w.offers.some((o) => o.cat === n[0] && o.seller === ME)) fail('take this cat off the shop first')
+    w.skin = n[0]
+  }
   else if (func === 'Buy') {
     const o = w.offers.find((x) => x.cat === n[0]) ?? fail('this cat is not on sale')
     pay(o.price)

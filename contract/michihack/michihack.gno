@@ -98,7 +98,9 @@ func sell(cur realm, h *hack, sent int64) int {
 	}
 
 	buyer := cur.Previous().Address()
-	h.mustBeFirst(buyer)
+	if h.owners.Has(buyer.String()) { // nobody votes for themselves with a second cat
+		panic("one cat per wallet in each hackathon")
+	}
 	c := &cat{
 		id:      cats.Size(),
 		hackID:  h.id,

@@ -32,18 +32,15 @@ func BalanceOf(owner address) int64 {
 
 // lockReason explains why a cat can't move, or is empty when it can.
 //
-// A ticket may be resold until it carries a project. It stays put while votes
-// are open, so a vote can't be bought halfway, and until its money is claimed,
-// so nobody sells a cat that looks full and empties it first.
+// The entry belongs to the wallet that paid for it; the cat is a present that
+// comes along. So it stays home while its hackathon runs: nobody sells a seat
+// or a vote by selling a cat. Afterwards its money is claimed first, so nobody
+// sells a cat that looks full and empties it before.
 func (c *cat) lockReason() string {
 	h := mustHack(c.hackID)
 	switch {
-	case h.status == building && h.kings != nil:
-		return "a seat among kings can't change hands"
-	case h.status == building && c.project >= 0:
-		return "this cat already entered a project"
-	case h.status == judging:
-		return "this cat is judging"
+	case h.status == building || h.status == judging:
+		return "this cat is competing, it can move when its hackathon ends"
 	case c.due(h) > 0:
 		return "claim this cat's money first"
 	}
@@ -56,25 +53,8 @@ func TransferFrom(cur realm, from, to address, catID int) {
 	if why := c.lockReason(); why != "" {
 		panic(why)
 	}
-	h := mustHack(c.hackID)
-	onSale := h.status == building
-	if onSale {
-		h.mustBeFirst(to)
-	}
 	must(ledger.TransferFrom(cur.Previous().Address(), from, to, tokenID(catID)))
 	c.moves++
-	if onSale {
-		h.owners.Remove(from.String())
-		h.owners.Set(to.String(), true)
-	}
-}
-
-// mustBeFirst keeps it to one cat per wallet in each hackathon, so nobody
-// votes for their own project with a second cat.
-func (h *hack) mustBeFirst(who address) {
-	if h.owners.Has(who.String()) {
-		panic("one cat per wallet in each hackathon")
-	}
 }
 
 func Approve(cur realm, to address, catID int) {

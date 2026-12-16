@@ -67,7 +67,7 @@ type hack struct {
 
 	status   status
 	cats     *avl.Tree // seat (padded) -> cat id (int)
-	owners   *avl.Tree // wallets holding a cat, kept while tickets are on sale
+	owners   *avl.Tree // wallets that already have an entry
 	kings    *avl.Tree // kings already used to enter, nil when anyone can
 	projects *avl.Tree // project id (padded) -> *project
 	sponsors *avl.Tree // sponsor id (padded) -> *sponsor

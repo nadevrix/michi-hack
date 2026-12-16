@@ -43,7 +43,7 @@ Rounds start every 2, 4 and 24 hours from the moment entries close, so there is 
 
 ### The shop
 
-When a hackathon ends, the cat is a collectible. Its owner can wear it as a skin or sell it in the shop. The cat stays in the owner's wallet until somebody pays the exact price, and all of it goes to the seller. Skins are looks only: no cat votes more than another.
+The entry belongs to the wallet that paid for it, and the cat is a present that comes along. Its owner can wear it as a skin at any time. It can't be sold while it competes, so a sale never carries a seat or a vote. When the hackathon ends it can go to the shop, and a cat is either worn or on sale, never both. The cat stays in the owner's wallet until somebody pays the exact price, and all of it goes to the seller. Skins are looks only: no cat votes more than another.
 
 ### Hackathons of champions
 

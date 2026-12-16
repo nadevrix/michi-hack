@@ -54,6 +54,9 @@ func Sell(cur realm, catID int, price int64) {
 	if !michihack.CanMove(cur.Address(), catID) {
 		panic("give the shop permission first")
 	}
+	if SkinOf(seller) == catID {
+		skins.Remove(seller.String()) // in the window, not on you
+	}
 	offers.Set(key(catID), &offer{catID: catID, seller: seller, price: price, ends: time.Now().Unix() + lifetime, seen: fingerprint(catID)})
 	chain.Emit("OnSale", "cat", strconv.Itoa(catID), "seller", seller.String(), "price", strconv.FormatInt(price, 10))
 }
@@ -109,7 +112,7 @@ func fingerprint(catID int) string {
 }
 
 // Wear dresses a wallet as one of its cats. -1 takes the skin off. It's looks
-// only: votes and prizes don't notice.
+// only: votes and prizes don't notice. A cat on sale can't be worn.
 func Wear(cur realm, catID int) {
 	who := mustUser(cur)
 	noCoins()
@@ -118,6 +121,9 @@ func Wear(cur realm, catID int) {
 		return
 	}
 	mustOwn(who, catID)
+	if v := offers.Get(key(catID)); v != nil && v.(*offer).good(cur.Address()) {
+		panic("take this cat off the shop first")
+	}
 	skins.Set(who.String(), catID)
 }
 

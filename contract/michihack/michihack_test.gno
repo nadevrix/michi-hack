@@ -528,27 +528,24 @@ func TestRealmsCantPeekAtTheDraw(cur realm, t *testing.T) {
 }
 
 func TestTransferLock(cur realm, t *testing.T) {
+	const playing = "this cat is competing, it can move when its hackathon ends"
 	h := open(cur)
 	a, b := buy(cur, h, 1), buy(cur, h, 2)
-	testing.SetRealm(testing.NewUserRealm(user(1)))
-	TransferFrom(cross(cur), user(1), user(3), a) // a free ticket can be resold
-	uassert.Equal(t, user(3).String(), OwnerOf(a).String())
-	uassert.AbortsWithMessage(t, cur, "this cat belongs to someone else", func() {
-		Submit(cross(cur), a, "Mine now", "Something useful for everyone", video(99), "a/x")
-	})
-
+	give := func() { TransferFrom(cross(cur), user(2), user(3), b) }
+	testing.SetRealm(testing.NewUserRealm(user(2)))
+	uassert.AbortsWithMessage(t, cur, playing, give) // not even before sending a project
 	enter(cur, b, 2)
-	uassert.AbortsWithMessage(t, cur, "this cat already entered a project", func() {
-		TransferFrom(cross(cur), user(2), user(3), b)
-	})
+	uassert.AbortsWithMessage(t, cur, playing, give)
 	next(cur, h) // refunding: two cats, one project
 	testing.SetRealm(testing.NewUserRealm(user(2)))
-	uassert.AbortsWithMessage(t, cur, "claim this cat's money first", func() {
-		TransferFrom(cross(cur), user(2), user(3), b)
-	})
+	uassert.AbortsWithMessage(t, cur, "claim this cat's money first", give)
 	Claim(cross(cur), b)
+	testing.SetRealm(testing.NewUserRealm(user(1)))
+	uassert.AbortsContains(t, cur, "not token owner", give)
 	testing.SetRealm(testing.NewUserRealm(user(2)))
-	TransferFrom(cross(cur), user(2), user(3), b)
+	give()
+	uassert.Equal(t, user(3).String(), OwnerOf(b).String())
+	uassert.Equal(t, user(1).String(), OwnerOf(a).String())
 }
 
 func TestClosedStages(cur realm, t *testing.T) {
@@ -780,7 +777,7 @@ func TestNoTwoCatsLookAlike(cur realm, t *testing.T) {
 
 func TestOneCatPerWallet(cur realm, t *testing.T) {
 	h := open(cur)
-	a := buy(cur, h, 1)
+	buy(cur, h, 1)
 	buy(cur, h, 2)
 	again := func() {
 		testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, 9*gnotUnit)})
@@ -790,12 +787,7 @@ func TestOneCatPerWallet(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(user(1)))
 	uassert.AbortsWithMessage(t, cur, why, again)
 	testing.SetOriginSend(chain.Coins{})
-	uassert.AbortsWithMessage(t, cur, why, func() { TransferFrom(cross(cur), user(1), user(2), a) })
-	TransferFrom(cross(cur), user(1), user(3), a)
-	testing.SetRealm(testing.NewUserRealm(user(3)))
-	uassert.AbortsWithMessage(t, cur, why, again)
-	buy(cur, h, 1)         // whoever gave the ticket away may take another
-	buy(cur, open(cur), 3) // and every hackathon counts on its own
+	buy(cur, open(cur), 1) // every hackathon counts on its own
 }
 
 func TestChampionsBecomeKings(cur realm, t *testing.T) {
@@ -897,8 +889,10 @@ func TestHackathonOfKings(cur realm, t *testing.T) {
 
 	// neither the seat nor a borrowed king lets a friend in
 	testing.SetRealm(testing.NewUserRealm(user(0)))
-	uassert.AbortsWithMessage(t, cur, "a seat among kings can't change hands", func() { TransferFrom(cross(cur), user(0), user(9), seats[0]) })
-	mustHack(first).owners.Remove(user(9).String())
+	uassert.AbortsWithMessage(t, cur, "this cat is competing, it can move when its hackathon ends", func() { TransferFrom(cross(cur), user(0), user(9), seats[0]) })
+	mustHack(first).status = finished
+	mustCat(ids[0]).claimed = true
+	testing.SetRealm(testing.NewUserRealm(user(0)))
 	TransferFrom(cross(cur), user(0), user(9), ids[0])
 	testing.SetRealm(testing.NewUserRealm(user(9)))
 	testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, gnotUnit)})
