@@ -1,0 +1,46 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GNO_VERSION: v1.9.0
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gno
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 --branch "$GNO_VERSION" https://github.com/gnolang/gno.git "$HOME/.gno/src"
+          sh "$HOME/.gno/src/misc/install.sh"
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+          echo "GNOROOT=$HOME/.gno/src" >> "$GITHUB_ENV"
+      - name: Lint
+        run: cd contract && (cd michikit && gno lint .) && (cd michihack && gno lint .)
+      - name: Test
+        run: cd contract/michihack && gno test -v .
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: web
