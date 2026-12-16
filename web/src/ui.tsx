@@ -24,7 +24,8 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[], every = 8000
     reload.current = run
     run()
     const t = setInterval(() => !document.hidden && (!got || every <= 8000) && run(), 8000)
-    return () => { on = false; clearInterval(t) }
+    addEventListener('michi:reload', run)
+    return () => { on = false; clearInterval(t); removeEventListener('michi:reload', run) }
   }, deps)
   return { ...state, reload: () => reload.current() }
 }
@@ -108,7 +109,7 @@ export function useProblem() {
     [/already voted/, L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')],
     [/video is already/, L('That video is already in this hackathon.', 'Ese video ya está en esta hackatón.')],
     [/still open|still be submitted/, L('That stage hasn\'t ended yet.', 'Esa etapa todavía no termina.')],
-    [/insufficient|not enough/i, L('You need more GNOT for this, including the network\'s storage deposit.', 'Te faltan GNOT para esto, contando el depósito de almacenamiento de la red.')],
+    [/insufficient|not enough/i, L('You need more GNOT for this. Get some for free in the bar below if you are practicing.', 'Te faltan GNOT para esto. Si estás practicando, pide gratis en la barra de abajo.')],
     [/locked/i, L('Unlock Adena and try again.', 'Desbloquea Adena e inténtalo otra vez.')],
   ]
   return (message: string) => known.find(([is]) => is.test(message))?.[1] ?? L(`It didn't work: ${message}`, `No se pudo: ${message}`)

@@ -10,7 +10,7 @@ Buying a cat (an NFT) gets you into a hackathon. Ticket money becomes the prize,
 
 | | |
 |---|---|
-| Site | https://michi-hack.vercel.app |
+| Site | https://michi-hack.vercel.app, in practice mode until the contract is approved: the whole flow with pretend GNOT and invented rivals, no wallet needed |
 | Testnet realm | `gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack` on onyx-1, waiting for the [network's review](https://gpas.onyx.testnets.gno.land/?path=gno.land/r/g1plfqzv45fsjy0dklunm8efmvr87afwtelg822v/michihack) |
 | Mainnet realm | not yet |
 

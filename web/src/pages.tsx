@@ -122,7 +122,7 @@ function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
       <dl>
         <div><dt>{L('Pot', 'Pozo')}</dt><dd>{gnot(h?.pot ?? 0)}</dd></div>
         <div><dt>{L('The crew', 'La tripulación')}</dt><dd>{h?.cats ?? 0}</dd></div>
-        <div><dt>{started ? (chain.PREVIEW ? L('Closes in', 'Cierra en') : L('Open now, closes in', 'Abierta, cierra en')) : L('Starts in', 'Empieza en')}</dt><dd><Countdown to={started ? e.buildEnds : e.starts} /></dd></div>
+        <div><dt>{started ? L('Open now, closes in', 'Abierta, cierra en') : L('Starts in', 'Empieza en')}</dt><dd><Countdown to={started ? e.buildEnds : e.starts} /></dd></div>
         <div><dt>{L('Entries close', 'Cierran entregas')}</dt><dd><When at={e.buildEnds} /></dd></div>
       </dl>
       <a className="btn" href={to}>{L('Land here', 'Aterrizar aquí')}</a>
@@ -189,13 +189,11 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
         <header><b>{L('Boarding pass', 'Pase de abordar')}</b><span>{L('Seat', 'Asiento')} 1</span></header>
         <strong className="pot">{gnot(price)}</strong>
         <p>{L('to adopt the first cat', 'para adoptar al primer michi')}</p>
-        <div className="clock"><span>{started ? (chain.PREVIEW ? L('Closes in', 'Cierra en') : L('Open now, closes in', 'Abierta, cierra en')) : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
-        {chain.PREVIEW ? <><button className="btn" disabled>{L('Adopt a cat, opening soon', 'Adoptar un michi, abre pronto')}</button>
-          <p>{L('Gno.land is reviewing the contract. Adoptions open as soon as it is approved.', 'Gno.land está revisando el contrato. Las adopciones abren apenas lo aprueben.')}</p></> : (
-          <button className="btn" disabled={s.busy} onClick={async () => {
+        <div className="clock"><span>{started ? L('Open now, closes in', 'Abierta, cierra en') : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
+        <button className="btn" disabled={s.busy} onClick={async () => {
             if (!s.me) return s.connect()
             if (await s.act(L('Cat adopted', 'Michi adoptado'), 'Enter', [kind, e.starts], price + margin(e.step))) location.hash = '#/cats'
-          }}>{s.me ? L('Adopt the first cat', 'Adoptar al primer michi') : L('Connect to adopt a cat', 'Conecta para adoptar')}</button>)}
+          }}>{s.me ? L('Adopt the first cat', 'Adoptar al primer michi') : (chain.PREVIEW ? L('Practice with a pretend cat', 'Practicar con un michi de mentira') : L('Connect to adopt a cat', 'Conecta para adoptar'))}</button>
         <Cost price={e.price} step={e.step} deposit={e.deposit} />
         <Schedule h={{ ...e, projects: 0 }} />
       </aside>
@@ -263,7 +261,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
               if (!s.me) return s.connect()
               await s.act(L('Cat adopted', 'Michi adoptado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
               reload()
-            }}>{s.me ? L(`Adopt a cat for ${gnot(h.price + h.deposit)}`, `Adoptar un michi por ${gnot(h.price + h.deposit)}`) : L('Connect to adopt a cat', 'Conecta para adoptar')}</button>
+            }}>{s.me ? L(`Adopt a cat for ${gnot(h.price + h.deposit)}`, `Adoptar un michi por ${gnot(h.price + h.deposit)}`) : (chain.PREVIEW ? L('Practice with a pretend cat', 'Practicar con un michi de mentira') : L('Connect to adopt a cat', 'Conecta para adoptar'))}</button>
             <Cost price={h.price} step={h.step} deposit={h.deposit} />
           </>
         )}
@@ -304,8 +302,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
 
 function Cost({ price, step, deposit }: { price: number; step: number; deposit: number }) {
   const L = useL()
-  return <small>{L(`${gnot(price)} go to the pot and don't come back, with or without a project. ${gnot(deposit)} are a deposit that returns if you judge every round. Each cat costs ${gnot(step)} more than the last, so Adena will ask for a little extra and the contract returns what's left over. If the hackathon is cancelled, you get everything back.`,
-    `${gnot(price)} van al pozo y no vuelven, con o sin proyecto. ${gnot(deposit)} son una garantía que vuelve si juzgas en todas las rondas. Cada michi cuesta ${gnot(step)} más que el anterior, así que Adena pedirá un poco de más y el contrato devuelve lo que sobre. Si la hackatón se cancela, recuperas todo.`)}</small>
+  return <small>{L(`${gnot(price)} go to the pot and don't come back, with or without a project. ${gnot(deposit)} are a deposit that returns if you judge every round. Each cat costs ${gnot(step)} more than the last, so you send a little extra and the contract returns what's left over. If the hackathon is cancelled, you get everything back.`,
+    `${gnot(price)} van al pozo y no vuelven, con o sin proyecto. ${gnot(deposit)} son una garantía que vuelve si juzgas en todas las rondas. Cada michi cuesta ${gnot(step)} más que el anterior, así que envías un poco de más y el contrato devuelve lo que sobre. Si la hackatón se cancela, recuperas todo.`)}</small>
 }
 
 /** Shown wherever people wait for a stage that already ended. */
@@ -585,11 +583,10 @@ function Schedule({ h }: { h: Pick<Hack, 'starts' | 'buildEnds' | 'slot' | 'proj
 
 function NeedWallet({ s }: { s: Session }) {
   const L = useL()
-  if (chain.PREVIEW) return <State>{L('Your cats will live here as soon as the contract is live on Gno.land. Meanwhile, ', 'Tus michis vivirán aquí en cuanto el contrato esté activo en Gno.land. Mientras tanto, ')}<a href="#/">{L('look at the planets', 'mira los planetas')}</a>.</State>
   return (
     <div className="state">
       <Michi dna={pose(0, 1, 0, 2)} />
-      {chain.hasWallet() ? <button className="btn" onClick={s.connect}>{L('Connect wallet', 'Conectar billetera')}</button> : (
+      {chain.hasWallet() ? <button className="btn" onClick={s.connect}>{chain.PREVIEW ? L('Start practicing', 'Empezar a practicar') : L('Connect wallet', 'Conectar billetera')}</button> : (
         <ol>
           <li><a href="https://www.adena.app" target="_blank" rel="noreferrer">{L('Install Adena', 'Instala Adena')}</a>{L(', the Gno.land wallet for your browser.', ', la billetera de Gno.land para tu navegador.')}</li>
           <li>{L('Create a wallet and keep the seed phrase on paper.', 'Crea una billetera y guarda la frase semilla en papel.')}</li>

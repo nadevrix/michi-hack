@@ -255,3 +255,9 @@ h2.first { margin-top: 0 }
 @media (max-width: 46rem) {
   .hero { min-height: 52rem } .crowd .c0 { width: min(84vw, 21rem) } .planets { margin-top: 10rem } .deep { height: 34rem } .landing { min-height: 44rem } .landing > .globe, .kibble.landing > .globe { bottom: 5rem } .castaway { bottom: 7rem }
 }
+
+/* practice mode: always in sight, so nobody takes it for the real thing */
+.practice { position: fixed; z-index: 15; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1.2rem; padding: .7rem 1.2rem; color: #140a22; background: linear-gradient(#c9ff9e, #a6ff7d); box-shadow: 0 -10px 30px #0a0414a6 } .practice b { font: 1.15rem var(--display) } .practice .btn { min-height: 2.4rem; padding: .25rem 1rem } .practice ~ .toast, .toast:has(~ .practice) { bottom: 6rem }
+.body:has(.practice) .foot { bottom: 5rem }
+@media (max-width: 46rem) { .practice { gap: .4rem .7rem; padding: .55rem .6rem; font-size: .92rem } .practice .btn { font-size: .88rem; padding-inline: .75rem; min-height: 2.2rem } .practice p { flex-basis: 100%; text-align: center } .body:has(.practice) .foot { bottom: 7.5rem } }
+@media (max-width: 46rem) { .practice ~ .toast, .toast:has(~ .practice) { bottom: 9.5rem } .body:has(.practice) .foot { bottom: 9rem } }

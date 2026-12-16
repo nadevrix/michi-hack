@@ -6,6 +6,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as chain from './chain'
 import { Laser } from './Laser'
+import { Practice } from './Practice'
 import { CatsPage, HackPage, Home, JudgePage, PlanetPage, ProjectPage, type Session } from './pages'
 import { LangContext, Logo, Michi, pose, useL, useProblem, type Lang } from './ui'
 
@@ -51,7 +52,6 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // Come back connected after a reload, and follow the account chosen in Adena,
   // which puts itself in the page a moment after it loads.
   useEffect(() => {
-    if (chain.PREVIEW) return
     const t = setTimeout(() => {
       const follow = () => { chain.connect().then(setMe, () => setMe(undefined)) }
       if (memory.get('connected') && chain.hasWallet()) follow()
@@ -67,7 +67,7 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         <a className="brand" href="#/"><Logo />Michi Hack</a>
         <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
-        {!chain.PREVIEW && <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
+        <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{me ? (chain.PREVIEW ? L('Practicing', 'Practicando') : chain.short(me)) : chain.PREVIEW ? L('Practice', 'Practicar') : L('Connect', 'Conectar')}</button>
       </div></header>
 
       <main>
@@ -76,6 +76,7 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
       </main>
 
       <Laser />
+      {chain.PREVIEW && <Practice start={me ? undefined : s.connect} />}
       {toast && <div className={`toast ${toast.bad ? 'bad' : ''}`} role="status"><Michi dna={pose(toast.bad ? 6 : 0, toast.bad ? 1 : 2, 0)} />{toast.text}</div>}
     </div>
   )

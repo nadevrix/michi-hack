@@ -1,6 +1,8 @@
 // Everything the site knows comes straight from the contract. There is no server.
+import * as practice from './practice'
+
 const env = import.meta.env
-/** A published site without a contract yet: it shows the planets and their dates, sells nothing and never touches a network. */
+/** A published site without a contract yet: everything runs in practice mode, in the browser, and no network is touched. */
 export const PREVIEW = env.PROD && !env.VITE_REALM
 // The local chain is only a default while developing. A visitor's own computer is never queried.
 const local = (url: string) => (env.PROD ? '' : url)
@@ -11,7 +13,7 @@ export const EXPLORER: string = env.VITE_GNOWEB ?? local('http://127.0.0.1:8888'
 
 // The same dates as upcoming() in calendar.gno.
 function previewCalendar(): Edition[] {
-  const H = 3600, D = 24 * H, now = Math.floor(Date.now() / 1000)
+  const H = 3600, D = 24 * H, now = Math.floor(practice.now())
   const period = (kind: number, at: number): [number, number] => {
     const days = Math.floor(at / D), t = new Date(at * 1000), month = (m: number) => Date.UTC(t.getUTCFullYear(), m, 1) / 1000
     if (kind === 0) return [days * D, (days + 1) * D]
@@ -84,9 +86,10 @@ async function pages<T>(total: number, page: (offset: number, limit: number) => 
 
 /** The chain's clock, in seconds: the visitor's may be minutes off, and stages depend on it. */
 let skew = 0
-export const now = () => Date.now() / 1000 + skew
+export const now = () => (PREVIEW ? practice.now() : Date.now() / 1000 + skew)
 
 export const getHack = async (id: number) => {
+  if (PREVIEW) return practice.getHack(id)
   const h = await json<Hack>(`GetHack(${id})`)
   const off = h.now - Date.now() / 1000
   skew = Math.abs(off) > 20 ? off : 0 // blocks are always a few seconds behind
@@ -94,7 +97,7 @@ export const getHack = async (id: number) => {
 }
 const done = new Map<number, Hack>() // finished ones never change, so they are asked for once
 export const getHacks = async () => {
-  if (PREVIEW) return []
+  if (PREVIEW) { practice.getCalendar(previewCalendar()); return practice.getHacks() }
   // a month brings about 35 editions, and the monthly one must still be in the list
   const n = await count('HackCount()')
   const ids = Array.from({ length: Math.min(n, 80) }, (_, i) => n - 1 - i)
@@ -107,10 +110,11 @@ export const getHacks = async () => {
   if (n > 0 && all.every((x) => x.status === 'rejected')) throw new Error('The network did not answer')
   return all.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []))
 }
-export const getCalendar = async () => (PREVIEW ? previewCalendar() : json<Edition[]>('GetCalendar()'))
-export const getProjects = async (h: Hack) => pages(h.projects, (o, n) => json<Project[]>(`GetProjects(${h.id},${o},${n})`))
-export const getProject = (h: number, p: number) => json<Project>(`GetProject(${h},${p})`)
+export const getCalendar = async () => (PREVIEW ? practice.getCalendar(previewCalendar()) : json<Edition[]>('GetCalendar()'))
+export const getProjects = async (h: Hack) => PREVIEW ? practice.getProjects(h.id) : pages(h.projects, (o, n) => json<Project[]>(`GetProjects(${h.id},${o},${n})`))
+export const getProject = async (h: number, p: number) => PREVIEW ? practice.getProject(h, p) : json<Project>(`GetProject(${h},${p})`)
 export async function getFeedback(h: number, p: number) {
+  if (PREVIEW) return practice.getFeedback(h, p)
   const all: Note[] = []
   let from = ''
   do {
@@ -120,9 +124,10 @@ export async function getFeedback(h: number, p: number) {
   } while (from)
   return all
 }
-export const getAssignment = (cat: number) => json<Project[]>(`GetAssignment(${cat})`)
-export const getCats = (h: Hack) => pages(h.cats, (o, n) => json<Cat[]>(`GetCats(${h.id},${o},${n})`), 100)
+export const getAssignment = async (cat: number) => PREVIEW ? practice.getAssignment(cat) : json<Project[]>(`GetAssignment(${cat})`)
+export const getCats = async (h: Hack) => PREVIEW ? practice.getCats(h.id) : pages(h.cats, (o, n) => json<Cat[]>(`GetCats(${h.id},${o},${n})`), 100)
 export const getMyCats = async (owner: string) => {
+  if (PREVIEW) return practice.getMyCats()
   if (!/^g1[a-z0-9]{38}$/.test(owner)) return []
   return pages(await count('CatCount()'), (o, n) => json<Cat[]>(`CatsOf(address("${owner}"),${o},${n})`), 100)
 }
@@ -146,11 +151,12 @@ type Adena = {
   On?(event: 'changedAccount' | 'changedNetwork', run: () => void): boolean
 }
 const wallet = () => (window as unknown as { adena?: Adena }).adena
-export const hasWallet = () => !!wallet()
+export const hasWallet = () => PREVIEW || !!wallet()
 
 export class Rejected extends Error {}
 
 export async function connect(): Promise<string> {
+  if (PREVIEW) return practice.ME
   const w = wallet()
   if (!w) throw new Error('no-wallet')
   const ok = await w.AddEstablish('Michi Hack')
@@ -177,6 +183,7 @@ export const onWalletChange = (run: () => void) => {
 }
 
 export async function call(caller: string, func: string, args: (string | number)[], send = 0): Promise<string> {
+  if (PREVIEW) { practice.call(func, func === 'Sponsor' ? [...args.map(String), String(send)] : args.map(String)); return '' }
   const r = await wallet()!.DoContract({
     messages: [{ type: '/vm.m_call', value: { caller, send: send ? `${send}ugnot` : '', pkg_path: REALM, func, args: args.map(String) } }],
     networkInfo: { chainId: CHAIN, rpcUrl: RPC },
