@@ -57,26 +57,34 @@ export function Countdown({ to }: { to: number }) {
 const furs = { en: ['green', 'pink', 'purple', 'blue', 'orange', 'white', 'black', 'yellow'], es: ['verde', 'rosado', 'morado', 'azul', 'naranja', 'blanco', 'negro', 'amarillo'] }
 
 /** The photo portrait of a cat, stacked from the traits stored on chain. */
-export function Michi({ dna, crown, sky, className = '' }: { dna: string; crown?: boolean; sky?: boolean; className?: string }) {
+export function Michi({ dna, crown, sky, className = '' }: { dna: string; crown?: number; sky?: boolean; className?: string }) {
   const lang = useContext(LangContext)
   const t = traitsOf(dna)
   const layers = [
     t.antennae && `ant${t.antennae}`,
-    t.tentacles > 1 && `tent${t.tentacles}-${t.fur}`,
-    `fur${t.fur}-${t.eyes}`,
+    t.tentacles > 1 && (crown ? `ktent${t.tentacles}-${crown}` : `tent${t.tentacles}-${t.fur}`),
+    crown ? `king${crown}-${t.eyes}` : `fur${t.fur}-${t.eyes}`,
     `iris${t.eyes}-${t.iris}`,
-    t.tentacles === 1 && `tent1-${t.fur}`,
+    t.tentacles === 1 && (crown ? `ktent1-${crown}` : `tent1-${t.fur}`),
     t.horns && `horn${t.horns}`,
-    crown && 'crown',
+    crown && `crown${crown}`,
   ].filter(Boolean) as string[]
-  const label = lang === 'es'
+  const label = crown
+    ? (lang === 'es' ? ['', 'Michi Rey de bronce', 'Michi Rey de plata', 'Michi Rey de oro'] : ['', 'Bronze king cat', 'Silver king cat', 'Gold king cat'])[crown]
+    : lang === 'es'
     ? `Michi alienígena ${furs.es[t.fur]} con ${t.eyes} ${t.eyes > 1 ? 'ojos' : 'ojo'}`
     : `${furs.en[t.fur]} alien cat with ${t.eyes} ${t.eyes > 1 ? 'eyes' : 'eye'}`
   return (
-    <span role="img" aria-label={label} className={`michi ${sky ? `sky sky${t.sky}` : ''} ${className}`}>
+    <span role="img" aria-label={label} className={`michi ${sky ? (crown ? `sky king king${crown}` : `sky sky${t.sky}`) : ''} ${className}`}>
       {layers.map((l) => <img key={l} src={`./michi/${l}.webp`} alt="" draggable={false} />)}
     </span>
   )
+}
+
+/** The title of a champion by its metal. */
+export const useKings = () => {
+  const L = useL()
+  return ['', L('Legendary Bronze King', 'Michi Rey de bronce, legendario'), L('Legendary Silver King', 'Michi Rey de plata, legendario'), L('Legendary Gold King', 'Michi Rey de oro, legendario')]
 }
 
 /** A dna with the traits we want, for cats that are only scenery. */
@@ -106,6 +114,7 @@ export function useProblem() {
     [/send at least/, L('Somebody bought first and the price went up. Try again with the new one.', 'Alguien compró antes y el precio subió. Inténtalo con el nuevo.')],
     [/closed to new entries/, L('Entries for that one just closed. Look at the planets again.', 'Las inscripciones de esa acaban de cerrar. Mira otra vez los planetas.')],
     [/no open round/, L('There is no vote open right now.', 'Ahora no hay ninguna votación abierta.')],
+    [/one cat per wallet/, L('You already have a cat in this hackathon. It is one per wallet.', 'Ya tienes un michi en esta hackatón. Es uno por billetera.')],
     [/already voted/, L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')],
     [/video is already/, L('That video is already in this hackathon.', 'Ese video ya está en esta hackatón.')],
     [/still open|still be submitted/, L('That stage hasn\'t ended yet.', 'Esa etapa todavía no termina.')],

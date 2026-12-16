@@ -23,11 +23,11 @@ Open hackathons need somebody to fund the prize and a few judges to read hundred
 ## How it works
 
 1. **Pick a planet.** Three formats repeat forever on a fixed calendar. Whoever lands first opens the edition.
-2. **Buy a cat.** Each one costs a little more than the last. The price goes to the pot. A separate deposit comes back if you judge every round.
+2. **Buy a cat.** One per wallet in each hackathon, so nobody votes for their own project with a second cat. Each one costs a little more than the last. The price goes to the pot. A separate deposit comes back if you judge every round.
 3. **Submit a video.** YouTube, three minutes at most, plus a GitHub repository if you like. You can change it until entries close.
 4. **Judge.** Each cat gets nine random projects, never its own. It ticks six boxes for each and ranks the best three: 3, 2 and 1 points.
 5. **Survive.** The best tenth goes on, at least ten. Then a new draw, until ten or fewer are left.
-6. **Final.** Every cat ranks the finalists. The champion takes 70% of the pot and the other finalists share the rest.
+6. **Final.** Every cat ranks the finalists. The champion takes 70% of the pot and its NFT evolves into a legendary king, drawn again by the contract in bronze, silver or gold for daily, weekly and monthly hackathons. The other finalists share the rest.
 
 With fewer than three projects, or a round where nobody votes, everybody gets their money back, sponsors included.
 
@@ -88,11 +88,17 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 ## What it doesn't solve
 
 - **Randomness** comes from the block time. A transaction with several messages can undo a draw it doesn't like, one try per block, until someone else calls `Advance`. The keeper does it within seconds. Validators could influence it too.
-- **One person can buy several cats.** Rising prices and random groups make that expensive and imprecise, not impossible.
+- **One person can use several wallets.** A wallet gets one cat per hackathon, but the chain can't tell who is behind it. Rising prices and random groups make cheating expensive and imprecise, not impossible.
 - **Anybody can enter somebody else's video.** Judges have to notice; nobody can be disqualified.
 - **The daily vote lasts an hour,** at night in East Asia.
 - **Videos live on YouTube.** Authors can delete theirs, and YouTube sees who plays them.
 - **The contract has not been audited.** Ticketed contests with prizes are regulated in some countries.
+
+## Next
+
+- **Skins:** enter a hackathon wearing any cat you already own.
+- **Rarer cats** in weekly and monthly hackathons.
+- **A market** for cats, as a separate realm. They are already transferable GRC721 tokens, so the hackathon contract doesn't need to change.
 
 ## Credits
 

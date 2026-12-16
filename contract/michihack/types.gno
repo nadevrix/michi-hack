@@ -67,6 +67,7 @@ type hack struct {
 
 	status   status
 	cats     *avl.Tree // seat (padded) -> cat id (int)
+	owners   *avl.Tree // wallets holding a cat of this hackathon until it ends
 	projects *avl.Tree // project id (padded) -> *project
 	sponsors *avl.Tree // sponsor id (padded) -> *sponsor
 	notes    *avl.Tree // "round/seat" (padded) -> *ballot
@@ -103,7 +104,7 @@ type cat struct {
 	voted   int // last ballot voted
 	prize   int64
 	claimed bool
-	crown   bool
+	crown   int // 0, or the metal of a champion: bronze, silver or gold
 }
 
 type project struct {

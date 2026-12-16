@@ -51,7 +51,7 @@ export type Project = {
 export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
 export type Cat = {
   id: number; hack: number; seat: number; owner: string; dna: string; project: number
-  judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: boolean
+  judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: number
   lock: string; traits: Traits
 }
 export type Note = { round: number; seat: number; marks: number; text: string }
@@ -200,3 +200,6 @@ export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 /** Pulls the id out of any YouTube address. The contract accepts nothing else. */
 export const videoId = (s: string) => s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1] ?? (/^[\w-]{11}$/.test(s) ? s : '')
 export const repoOf = (s: string) => s.replace(/^https:\/\/(www\.)?github\.com\//, '').replace(/(\.git)?\/?$/, '')
+
+/** The crown of a champion, as the contract gives it: 1 bronze, 2 silver, 3 gold. */
+export const crownOf = (kind: number) => [1, 2][kind] ?? 3

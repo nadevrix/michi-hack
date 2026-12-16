@@ -53,7 +53,20 @@ func TransferFrom(cur realm, from, to address, catID int) {
 	if why := mustCat(catID).lockReason(); why != "" {
 		panic(why)
 	}
+	if h := mustHack(mustCat(catID).hackID); h.status == building {
+		h.seatOwner(to)
+		h.owners.Remove(from.String())
+	}
 	must(ledger.TransferFrom(cur.Previous().Address(), from, to, tokenID(catID)))
+}
+
+// seatOwner keeps it to one cat per wallet in each hackathon, so nobody votes
+// for their own project with a second cat.
+func (h *hack) seatOwner(who address) {
+	if h.owners.Has(who.String()) {
+		panic("one cat per wallet in each hackathon")
+	}
+	h.owners.Set(who.String(), true)
 }
 
 func Approve(cur realm, to address, catID int) {

@@ -54,6 +54,7 @@ nav a:hover { color: var(--link) } nav a[aria-current] { box-shadow: 0 3px 0 #ff
 .michi { position: relative; display: block; aspect-ratio: 2100 / 2180 }
 .michi img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none }
 .sky { border-radius: 1.4rem; overflow: hidden; background: var(--night) url(/cats/nebula.webp) 30% 55% / 420% }
+.king { background: #1b0f2b center / cover } .king1 { background-image: url(/michi/aura1.webp) } .king2 { background-image: url(/michi/aura2.webp) } .king3 { background-image: url(/michi/aura3.webp) }
 .sky1 { background-position: 12% 30% } .sky2 { background-position: 78% 18%; background-size: 520% } .sky3 { background-position: 62% 92%; background-size: 380% }
 
 /* hero */
@@ -261,3 +262,5 @@ h2.first { margin-top: 0 }
 .body:has(.practice) .foot { bottom: 5rem }
 @media (max-width: 46rem) { .practice { gap: .4rem .7rem; padding: .55rem .6rem; font-size: .92rem } .practice .btn { font-size: .88rem; padding-inline: .75rem; min-height: 2.2rem } .practice p { flex-basis: 100%; text-align: center } .body:has(.practice) .foot { bottom: 7.5rem } }
 @media (max-width: 46rem) { .practice ~ .toast, .toast:has(~ .practice) { bottom: 9.5rem } .body:has(.practice) .foot { bottom: 9rem } }
+
+.title { display: block; font: 1.25rem var(--display); color: var(--gold, #ffd447); margin-bottom: .3rem }

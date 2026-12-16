@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import * as chain from './chain'
 import { gnot, short, type Cat, type Edition, type Hack, type Project } from './chain'
 import { Arrow, Channels, Survivors, Tv, useBoxes, useChannels } from './Tv'
-import { Countdown, Michi, State, When, pose, useL, useLive } from './ui'
+import { Countdown, Michi, State, When, pose, useKings, useL, useLive } from './ui'
 
 export type Act = (what: string, func: string, args: (string | number)[], send?: number) => Promise<boolean>
 export type Session = { me?: string; act: Act; connect: () => void; busy: boolean }
@@ -183,7 +183,7 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
         <p className="lead">{L('A YouTube video, three minutes at most. They will watch it on the alien TV with a notebook in their paw, looking for this:', 'Un video de YouTube de tres minutos como máximo. Lo verán en la tele alienígena, con la libreta en la pata, buscando esto:')}</p>
         <div className="brief"><ul>{boxes.map((b) => <li key={b}>{b}</li>)}</ul></div>
         <h2>{L('What is at stake', 'Qué está en juego')}</h2>
-        <p className="lead">{L('Everything paid for the cats. The champion keeps 70% and the other finalists share the rest.', 'Todo lo que se pagó por los michis. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')}</p>
+        <p className="lead">{L('Everything paid for the cats. The champion keeps 70% and the other finalists share the rest.', 'Todo lo que se pagó por los michis. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')} {[L('And its cat evolves into a legendary Bronze King, forever.', 'Y su michi evoluciona a Michi Rey de bronce, legendario para siempre.'), L('And its cat evolves into a legendary Silver King, forever.', 'Y su michi evoluciona a Michi Rey de plata, legendario para siempre.'), L('And its cat evolves into a legendary Gold King, forever.', 'Y su michi evoluciona a Michi Rey de oro, legendario para siempre.')][kind]}</p>
       </div>
       <aside className="pass" id="board">
         <header><b>{L('Boarding pass', 'Pase de abordar')}</b><span>{L('Seat', 'Asiento')} 1</span></header>
@@ -204,7 +204,7 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
 // ---------------------------------------------------------------- one hackathon
 
 export function HackPage({ id, s }: { id: number; s: Session }) {
-  const L = useL(), stage = useStage(), title = useTitle()
+  const L = useL(), stage = useStage(), title = useTitle(), kings = useKings()
   const { data, error, reload } = useLive(async () => {
     const h = await chain.getHack(id)
     const [projects, cats] = await Promise.all([chain.getProjects(h), chain.getCats(h)])
@@ -228,13 +228,14 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
     {alive.length > 0 && <section className={`show ${worlds[h.kind] ?? 'ship'}`}>
       <h2>{h.round === 0 ? (h.projects === 1 ? L('1 project on TV', '1 proyecto en la tele') : L(`${h.projects} projects on TV`, `${h.projects} proyectos en la tele`))
         : h.status === 'finished' ? L('They landed on their feet', 'Cayeron de pie') : L(`${alive.length} survivors on TV`, `${alive.length} sobrevivientes en la tele`)}</h2>
-      <Survivors projects={alive} hack={h.id} /></section>}
+      <Survivors projects={alive} hack={h.id} kind={h.kind} /></section>}
     <div className="wrap page split">
       <div>
         {champion && (
           <div className="champion">
-            <Michi dna={champion.dna} crown sky />
+            <Michi dna={champion.dna} crown={chain.crownOf(h.kind)} sky />
             <div><h2>{champion.title}</h2>
+              <b className="title">{kings[chain.crownOf(h.kind)]}</b>
               <p>{L(`Champion of this hackathon. It won ${gnot(champion.prize)}.`, `Campeón de esta hackatón. Ganó ${gnot(champion.prize)}.`)}</p>
               <a href={`#/hack/${h.id}/${champion.id}`}>{L('See the project', 'Ver el proyecto')}</a></div>
           </div>
@@ -243,7 +244,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
         <h2 className="first">{h.status === 'finished' ? L('Finalists', 'Finalistas') : L('Still in the race', 'Siguen en carrera')}</h2>
         {projects.length === 0 ? <State>{L('Nothing on TV yet. The first video gets the whole screen.', 'Todavía no hay nada en la tele. El primer video tendrá toda la pantalla.')}</State>
           : <ul className="projects">{alive.map((p) => (
-            <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion} sky />
+            <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion ? chain.crownOf(h.kind) : 0} sky />
               <div><h3>{p.title}</h3><p>{p.about}</p>{p.prize > 0 && <small className="won">{L(`Won ${gnot(p.prize)}`, `Ganó ${gnot(p.prize)}`)}</small>}</div></a></li>))}</ul>}
         {out.length > 0 && <><h2>{L('Lost in space', 'Perdidos en el espacio')}</h2>
           <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
@@ -255,7 +256,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
         <p>{L('in the pot', 'en el pozo')}</p>
         <div className="clock"><span>{stage(h)}{waiting(h) && L(', vote opens in', ', se vota en')}</span>{due > 0 && <b><Countdown to={due} /></b>}</div>
 
-        {h.status === 'building' && !over && (
+        {h.status === 'building' && !over && mine.length === 0 && (
           <>
             <button className="btn" disabled={s.busy} onClick={async () => {
               if (!s.me) return s.connect()
@@ -266,7 +267,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           </>
         )}
         {(h.status === 'building' || h.status === 'judging') && <Schedule h={h} />}
-        {mine.length > 0 && h.status === 'building' && !over && <a className="btn ghost" href="#/cats">{L('Send my video', 'Enviar mi video')}</a>}
+        {mine.length > 0 && h.status === 'building' && !over && <><p>{L('Your cat is on board. It is one per wallet, so every vote counts the same.', 'Tu michi ya está a bordo. Es uno por billetera, para que todos los votos valgan igual.')}</p>
+          <a className="btn" href="#/cats">{L('Send my video', 'Enviar mi video')}</a></>}
         {h.status === 'judging' && (waiting(h) || !over) && <a className="btn" href="#/judge">{L('Judge with my cat', 'Juzgar con mi michi')}</a>}
         {h.status === 'judging' && <p>{L(`${h.ballots} of ${h.cats} cats have voted.`, `Votaron ${h.ballots} de ${h.cats} michis.`)}</p>}
         <Advance h={h} s={s} done={reload} />
@@ -352,7 +354,7 @@ export function ProjectPage({ hack, id }: { hack: number; id: number }) {
   return (<>
     <section className={`show solo ${worlds[h.kind] ?? 'ship'}`}>
       <a className="back" href={`#/hack/${h.id}`}>{title(h)}</a>
-      <div className="survivors"><div className="room"><Tv p={p} sign={L(`Cat #${p.cat}`, `Michi #${p.cat}`)} /></div></div></section>
+      <div className="survivors"><div className="room"><Tv p={p} kind={h.kind} sign={L(`Cat #${p.cat}`, `Michi #${p.cat}`)} /></div></div></section>
     <div className="wrap page split">
       <div>
         <h1>{p.title}</h1>
@@ -364,7 +366,7 @@ export function ProjectPage({ hack, id }: { hack: number; id: number }) {
           {said.length > 0 && <ul className="notes">{said.map((n) => <li key={`${n.round}-${n.seat}`}><Michi dna={pose(n.seat % 8, 1 + (n.seat % 3), n.seat % 6)} /><p>{n.text}</p></li>)}</ul>}
         </>}
       </div>
-      <aside className="portrait"><Michi dna={p.dna} crown={p.champion} sky />
+      <aside className="portrait"><Michi dna={p.dna} crown={p.champion ? chain.crownOf(h.kind) : 0} sky />
         <p>{L(`Entered by cat #${p.cat}`, `Lo presentó el michi #${p.cat}`)}</p></aside>
     </div>
   </>)
@@ -393,13 +395,14 @@ export function CatsPage({ s }: { s: Session }) {
 }
 
 function MyCat({ c, h, s, reload }: { c: Cat; h: Hack; s: Session; reload: () => void }) {
-  const L = useL(), stage = useStage(), title = useTitle()
+  const L = useL(), stage = useStage(), title = useTitle(), kings = useKings()
   const open = h.status === 'building' && chain.now() < h.buildEnds
   return (
     <article className="mycat">
       <Michi dna={c.dna} crown={c.crown} sky />
       <div>
         <h2>{L(`Cat #${c.id}`, `Michi #${c.id}`)}</h2>
+        {c.crown > 0 && <b className="title">{kings[c.crown]}</b>}
         <p><a href={`#/hack/${h.id}`}>{title(h)}</a>, {stage(h).toLowerCase()}</p>
         {c.due > 0 && <button className="btn" disabled={s.busy} onClick={async () => (await s.act(L('Claimed', 'Cobrado'), 'Claim', [c.id])) && reload()}>{L(`Claim ${gnot(c.due)}`, `Cobrar ${gnot(c.due)}`)}</button>}
         {c.claimed && <p>{L('Already claimed.', 'Ya cobraste.')}</p>}

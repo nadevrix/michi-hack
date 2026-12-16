@@ -287,7 +287,7 @@ func (h *hack) finish(champion int) {
 		c := mustCat(h.project(id).catID)
 		if id == champion {
 			c.prize = total - h.feeDue - each*int64(n-1) // rounding goes to the champion
-			c.crown = true
+			c.crown = crownOf(h.kind)
 		} else {
 			c.prize = each
 		}

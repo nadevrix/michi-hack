@@ -173,7 +173,7 @@ func GetCalendar() string {
 func newHack(h *hack) int {
 	h.id = hacks.Size()
 	h.feeBps = feeBps
-	h.cats, h.projects, h.sponsors, h.notes = newTree(), newTree(), newTree(), newTree()
+	h.cats, h.owners, h.projects, h.sponsors, h.notes = newTree(), newTree(), newTree(), newTree(), newTree()
 	h.videos = newTree()
 	h.champion = -1
 	hacks.Set(pad(h.id), h)

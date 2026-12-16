@@ -180,7 +180,7 @@ func TestFullHackathon(cur realm, t *testing.T) {
 	var prizes, champion int64
 	for _, c := range ids {
 		prizes += mustCat(c).prize
-		if mustCat(c).crown {
+		if mustCat(c).crown > 0 {
 			champion = mustCat(c).prize
 		}
 	}
@@ -658,7 +658,7 @@ func TestRenderNeverPanics(cur realm, t *testing.T) {
 func TestDrawings(cur realm, t *testing.T) {
 	seen := map[string]bool{}
 	for i := uint64(0); i < 40; i++ {
-		s := kit.DrawCat(kit.Mix(i+1), i%2 == 0)
+		s := drawCat(&cat{dna: kit.Mix(i + 1), crown: int(i % 4)})
 		uassert.True(t, strings.HasPrefix(s, "<svg") && strings.HasSuffix(s, "</svg>"))
 		seen[s] = true
 	}
@@ -776,4 +776,38 @@ func TestNoTwoCatsLookAlike(cur realm, t *testing.T) {
 	uassert.Equal(t, kit.Looks, takenLook)
 	uniqueLook(5) // all taken: it must not hang
 	taken, takenLook = make([]byte, kit.Looks/8), 0
+}
+
+func TestOneCatPerWallet(cur realm, t *testing.T) {
+	h := open(cur)
+	a := buy(cur, h, 1)
+	buy(cur, h, 2)
+	again := func() {
+		testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, 9*gnotUnit)})
+		BuyCat(cross(cur), h)
+	}
+	const why = "one cat per wallet in each hackathon"
+	testing.SetRealm(testing.NewUserRealm(user(1)))
+	uassert.AbortsWithMessage(t, cur, why, again)
+	testing.SetOriginSend(chain.Coins{})
+	uassert.AbortsWithMessage(t, cur, why, func() { TransferFrom(cross(cur), user(1), user(2), a) })
+	TransferFrom(cross(cur), user(1), user(3), a)
+	testing.SetRealm(testing.NewUserRealm(user(3)))
+	uassert.AbortsWithMessage(t, cur, why, again)
+	buy(cur, h, 1)         // whoever gave the ticket away may take another
+	buy(cur, open(cur), 3) // and every hackathon counts on its own
+}
+
+func TestChampionsBecomeKings(cur realm, t *testing.T) {
+	for kind, want := range []string{"bronze", "silver", "gold", "gold"} {
+		m := metals[crownOf(kind)]
+		uassert.Equal(t, want, m.name)
+		for dna := uint64(0); dna < 8; dna++ { // whatever its fur was
+			svg := drawCat(&cat{dna: dna, crown: crownOf(kind)})
+			uassert.Equal(t, 1, strings.Count(svg, "</svg>"))
+			uassert.Equal(t, 1, strings.Count(svg, "<svg"))
+			uassert.True(t, strings.Contains(svg, `stop-color="`+m.base))
+			uassert.False(t, strings.Contains(svg, "#e9e6ef"))
+		}
+	}
 }

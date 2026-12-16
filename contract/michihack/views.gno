@@ -134,7 +134,7 @@ func (c *cat) json() string {
 		`,"owner":` + kit.Quote(ownerOf(c.id).String()) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
 		`","project":` + itoa(c.project) + `,"judged":` + itoa(c.judged) + `,"voted":` + itoa(c.voted) +
 		`,"prize":` + i64(c.prize) + `,"due":` + i64(c.due(h)) + `,"claimed":` + strconv.FormatBool(c.claimed) +
-		`,"crown":` + strconv.FormatBool(c.crown) + `,"lock":` + kit.Quote(c.lockReason()) +
+		`,"crown":` + strconv.Itoa(c.crown) + `,"lock":` + kit.Quote(c.lockReason()) +
 		`,"traits":{"fur":` + itoa(t.Fur) + `,"eyes":` + itoa(t.Eyes) + `,"iris":` + itoa(t.Iris) +
 		`,"antennae":` + itoa(t.Antennae) + `,"horns":` + itoa(t.Horns) + `,"tentacles":` + itoa(t.Tentacles) +
 		`,"sky":` + itoa(t.Sky) + `}}`

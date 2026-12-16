@@ -2,10 +2,10 @@
 // a contract. Pretend money, invented rivals, the same rules and the same data
 // shapes as the contract, so every page works on it without knowing. Ties are
 // settled at once, without runoffs. Nothing here ever touches a network.
-import { traitsOf, type Cat, type Edition, type Hack, type Note, type Project } from './chain'
+import { crownOf, traitsOf, type Cat, type Edition, type Hack, type Note, type Project } from './chain'
 
 export const ME = 'g1practice00000000000000000000000000000'
-const KEY = 'michi:practice:1', GNOT = 1e6
+const KEY = 'michi:practice:2', GNOT = 1e6
 const LOOKS = 8 * 3 * 6 * 4 * 4 * 4 * 4
 
 type Kitty = Omit<Cat, 'due' | 'lock' | 'traits'>
@@ -55,7 +55,7 @@ function adopt(r: Room, owner: string): Kitty {
   const w = load(), taken = new Set(r.cats.map((c) => Number(BigInt(c.dna) % BigInt(LOOKS / 4))))
   let dna = dice(LOOKS)
   while (taken.has(dna % (LOOKS / 4))) dna = dice(LOOKS)
-  const c: Kitty = { id: w.nextCat++, hack: r.id, seat: r.cats.length, owner, dna: String(dna), project: -1, judged: 0, voted: 0, prize: 0, claimed: false, crown: false }
+  const c: Kitty = { id: w.nextCat++, hack: r.id, seat: r.cats.length, owner, dna: String(dna), project: -1, judged: 0, voted: 0, prize: 0, claimed: false, crown: 0 }
   r.cats.push(c)
   r.pot += r.price
   r.price += r.step
@@ -140,7 +140,7 @@ function advance(r: Room) {
     p.champion = !i
     const c = r.cats.find((x) => x.id === p.cat)!
     c.prize = p.prize
-    c.crown = !i
+    c.crown = i ? 0 : crownOf(r.kind)
   })
   r.champion = rank[0].id
   r.status = 'finished'
@@ -206,6 +206,7 @@ export function call(func: string, args: string[]) {
   if (func === 'Enter' || func === 'BuyCat') {
     const r = func === 'BuyCat' ? room(n[0]) : w.rooms.find((x) => x.kind === n[0] && x.starts === n[1]) ?? fail('hackathon not found')
     if (r.status !== 'building' || now() >= r.buildEnds) fail('closed to new entries')
+    if (r.cats.some((c) => c.owner === ME)) fail('one cat per wallet in each hackathon')
     pay(r.price + r.deposit)
     adopt(r, ME)
   } else if (func === 'Submit') {

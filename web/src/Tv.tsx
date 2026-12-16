@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Project } from './chain'
+import { crownOf, type Project } from './chain'
 import { Michi, useL } from './ui'
 
 /** The boxes in the notebook. Their order is the contract's: box i is bit i. */
@@ -20,7 +20,7 @@ export const useBoxes = () => {
  * sandbox that can't open windows or move the page. Nothing plays, and no
  * cookie is set, until someone presses play.
  */
-export function Tv({ p, step, sign, children }: { p: Project; step?: (by: number) => void; sign?: ReactNode; children?: ReactNode }) {
+export function Tv({ p, kind = -1, step, sign, children }: { p: Project; kind?: number; step?: (by: number) => void; sign?: ReactNode; children?: ReactNode }) {
   const L = useL()
   const [on, setOn] = useState<number>()
   const [noise, setNoise] = useState(false)
@@ -58,7 +58,7 @@ export function Tv({ p, step, sign, children }: { p: Project; step?: (by: number
         {noise && <i className="noise" />}
       </div>
       <div className="side" key={p.id}>
-        <Michi dna={p.dna} crown={p.champion} sky />
+        <Michi dna={p.dna} crown={p.champion ? crownOf(kind) : 0} sky />
         {sign && <b className="sign">{sign}</b>}
         <h2>{p.title}</h2>
         <p>{p.about}</p>
@@ -92,11 +92,11 @@ export const Arrow = ({ by, step }: { by: 1 | -1; step: (by: number) => void }) 
 }
 
 /** The survivors, on television. */
-export function Survivors({ projects, hack }: { projects: Project[]; hack: number }) {
+export function Survivors({ projects, hack, kind }: { projects: Project[]; hack: number; kind: number }) {
   const L = useL(), { at, go, step } = useChannels(projects.length), p = projects[at]
   return (
     <div className="survivors">
-      <div className="room"><Tv p={p} step={step} sign={L(`Channel ${at + 1} of ${projects.length}`, `Canal ${at + 1} de ${projects.length}`)}>
+      <div className="room"><Tv p={p} kind={kind} step={step} sign={L(`Channel ${at + 1} of ${projects.length}`, `Canal ${at + 1} de ${projects.length}`)}>
         <a href={`#/hack/${hack}/${p.id}`}>{L('What judges said', 'Lo que dijeron los jueces')}</a></Tv>
         {projects.length > 1 && <><Arrow by={-1} step={step} /><Arrow by={1} step={step} /></>}</div>
       {projects.length > 1 && <Channels projects={projects} at={at} go={go} />}

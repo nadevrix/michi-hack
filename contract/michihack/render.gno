@@ -194,7 +194,11 @@ func (c *cat) render() string {
 	h := mustHack(c.hackID)
 	out := "# Cat " + itoa(c.id) + "\n\n![Cat " + itoa(c.id) + "](" + catImage(c) + ")\n\n" +
 		"Owner: " + ownerOf(c.id).String() + "\n\n" +
-		t.Table() + "\n"
+		t.Table()
+	if c.crown > 0 {
+		out += "| Legendary | " + metals[c.crown].name + " king |\n"
+	}
+	out += "\n"
 	if !h.hidden {
 		out += "Ticket to [" + sanitize.InlineText(h.title) + "](" + home() + ":h/" + itoa(h.id) + ").\n"
 	}

@@ -66,6 +66,7 @@ func sell(cur realm, h *hack, sent int64) int {
 	}
 
 	buyer := cur.Previous().Address()
+	h.seatOwner(buyer)
 	c := &cat{
 		id:      cats.Size(),
 		hackID:  h.id,
