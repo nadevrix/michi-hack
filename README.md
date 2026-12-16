@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/nadevrix/michi-hack/actions/workflows/ci.yml/badge.svg)](https://github.com/nadevrix/michi-hack/actions/workflows/ci.yml)
 
-**Hackathons that fund and judge themselves, on Gno.land. Your alien cat is your ticket.**
+**Cats are going to judge you.** Hackathons that fund and judge themselves, on Gno.land, with an alien cat as your ticket.
 
 ![Judging on the alien TV: the video on the left, the judge's notebook on the right](docs/judging.jpg)
 

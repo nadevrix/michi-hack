@@ -39,17 +39,14 @@ function usePlanets() {
   const L = useL()
   return [
     { name: L('Litterbox Prime', 'Arenero Mayor'), format: L('Daily', 'Diaria'), when: L('Every day at 00:00 UTC', 'Cada día a las 00:00 UTC'),
-      theme: L('Any project, with any technology.', 'Cualquier proyecto, con cualquier tecnología.'),
-      story: L('The ship came down in the biggest litter box in the galaxy. There are cities, but nobody scoops. We take off tonight, and whoever builds the best project gets the window seat.',
-        'La nave cayó en el arenero más grande de la galaxia. Hay ciudades, pero nadie limpia. Despegamos hoy, y quien cree el mejor proyecto se queda con la ventana.') },
+      theme: L('Bring any project, made with anything.', 'Trae cualquier proyecto, hecho con lo que quieras.'),
+      story: L('The ship came down in the biggest litter box in the galaxy. It has cities, traffic and taxes, but nobody has ever scooped. We leave tonight. Please build fast.', 'La nave cayó en el arenero más grande de la galaxia. Tiene ciudades, tráfico e impuestos, pero nadie ha limpiado nunca. Nos vamos hoy en la noche. Por favor, crea rápido.') },
     { name: L('Yarnia', 'Estambria'), format: L('Weekly', 'Semanal'), when: L('Every Monday at 00:00 UTC', 'Cada lunes a las 00:00 UTC'),
-      theme: L('Projects that run on Gno.land.', 'Proyectos que funcionen en Gno.land.'),
-      story: L('Somebody pulled a loose thread to slow down. Now the whole planet is wrapped around the ship, and we have one week to build our way out.',
-        'Alguien jaló un hilo suelto para frenar. Ahora el planeta entero está enredado en la nave, y tenemos una semana para crear algo que nos saque.') },
+      theme: L('Bring a project that runs on Gno.land.', 'Trae un proyecto que funcione en Gno.land.'),
+      story: L('The pilot saw a ball of yarn the size of a moon and did what any cat would do. Now the ship is part of it. We have until Sunday to untangle ourselves.', 'El piloto vio un ovillo del tamaño de una luna e hizo lo que haría cualquier michi. Ahora la nave es parte del ovillo. Tenemos hasta el domingo para desenredarnos.') },
     { name: L('Kibble Major', 'Croqueta Mayor'), format: L('Monthly', 'Mensual'), when: L('Day 1 of every month at 00:00 UTC', 'El día 1 de cada mes a las 00:00 UTC'),
-      theme: L('Big projects, with any technology.', 'Proyectos grandes, con cualquier tecnología.'),
-      story: L('We landed because we were hungry. Now nobody fits through the door. There is a month to invent a way home.',
-        'Aterrizamos por hambre y ya nadie cabe por la puerta. Queda un mes para inventar cómo volver a casa.') },
+      theme: L('Bring your big project, made with anything.', 'Trae tu proyecto grande, hecho con lo que quieras.'),
+      story: L('We stopped for a snack on a planet made of kibble. That was a mistake: nobody fits through the door anymore. There is a month to invent a way home, or a bigger door.', 'Paramos a picar algo en un planeta de croquetas. Fue un error: ya nadie cabe por la puerta. Queda un mes para inventar cómo volver a casa, o una puerta más grande.') },
   ]
 }
 
@@ -65,11 +62,10 @@ export function Home() {
     <>
       <section className="hero">
         <div className="hero-text wrap">
-          <h1>{L('Your cat is your ticket', 'Tu michi es tu entrada')}</h1>
-          <p>{L('Hackathons that pay for themselves and judge themselves. Buy an alien cat, build something, win the pot.',
-            'Hackatones que se pagan y se juzgan solas. Compra un michi alienígena, crea algo y gana el pozo.')}</p>
+          <h1>{L('Cats are going to judge you', 'Los michis van a juzgarte')}</h1>
+          <p>{L('Their ship crashed and only a good project can lift it. Adopt an alien cat, show what you built in three minutes and survive the vote. The best one keeps the pot.', 'Su nave se estrelló y solo un buen proyecto la levanta. Adopta un michi alienígena, muestra lo que creaste en tres minutos y sobrevive a la votación. El mejor se lleva el pozo.')}</p>
           <a className="btn light" href="#hackathons" onClick={(e) => { e.preventDefault(); document.getElementById('hackathons')?.scrollIntoView({ behavior: 'smooth' }) }}>
-            {L('See hackathons', 'Ver hackatones')}
+            {L('Choose a planet', 'Elegir planeta')}
           </a>
         </div>
         <div className="crowd" aria-hidden="true">
@@ -84,31 +80,30 @@ export function Home() {
       </section>
 
       <section className="space" id="hackathons"><div className="wrap">
-        <h2>{L('We crashed. Pick a planet', 'Nos estrellamos. Elige un planeta')}</h2>
-        <p className="lead">{L('On each one the best project wins the pot. There is always one for today, one for this week and one for this month.',
-          'En cada uno, el mejor proyecto se lleva el pozo. Siempre hay una hackatón del día, una de la semana y una del mes.')}</p>
+        <h2>{L('Three planets, three ways out', 'Tres planetas, tres formas de salir')}</h2>
+        <p className="lead">{L('Each planet is a hackathon. One takes off every night, one every Sunday and one at the end of the month. On all of them, the best project keeps the pot.', 'Cada planeta es una hackatón. Uno despega cada noche, otro cada domingo y otro a fin de mes. En todos, el mejor proyecto se lleva el pozo.')}</p>
         {!data ? <State error={error} /> : (
           <div className="planets">{data.calendar.map((e) => <PlanetCard key={e.kind} e={e} h={data.hacks.find((h) => h.id === e.hack)} />)}</div>
         )}
       </div></section>
       {data && data.past.length > 0 && <section className="wrap past">
-        <h2>{L('More hackathons', 'Más hackatones')}</h2>
+        <h2>{L('Other flights', 'Otros vuelos')}</h2>
         <div className="cards">{data.past.map((h, i) => <HackCard key={h.id} h={h} i={i + 3} />)}</div></section>}
 
       <div className="edges" aria-hidden="true">
         <Deco cat="kid" className="lurk lurk-l a" /><Deco cat="paw" className="lurk lurk-paw right b" /><Deco cat="stalker" className="lurk lurk-r c" />
       </div>
       <section className="wrap how">
-        <h2>{L('How a hackathon runs itself', 'Cómo se organiza sola')}</h2>
+        <h2>{L('How to get off this planet', 'Cómo salir de este planeta')}</h2>
         <ol>
-          <li><Michi dna={pose(1, 2, 1, 0, 1)} /><h3>{L('Buy a cat', 'Compra un michi')}</h3>
-            <p>{L('It gets you in. Its price goes to the pot, and each cat costs a bit more than the last.', 'Es tu inscripción. Lo que pagas va al pozo, y cada michi cuesta un poco más que el anterior.')}</p></li>
-          <li><Michi dna={pose(3, 1, 2, 2)} /><h3>{L('Build and submit', 'Crea y envía')}</h3>
-            <p>{L('Show your project in a three-minute video before entries close. You can change it until then.', 'Muestra tu proyecto en un video de tres minutos antes de que cierren las entregas. Puedes cambiarlo hasta entonces.')}</p></li>
-          <li><Michi dna={pose(7, 3, 5, 0, 2)} /><h3>{L('Judge nine rivals', 'Juzga a nueve rivales')}</h3>
-            <p>{L('One for each life of your cat. Watch them on the alien TV, tick the notebook and rank your best three.', 'Uno por cada vida de tu michi. Míralos en la tele alienígena, marca la libreta y elige tus tres mejores.')}</p></li>
-          <li><Michi dna={pose(0, 2, 0)} crown /><h3>{L('Ten finalists, one champion', 'Diez finalistas, un campeón')}</h3>
-            <p>{L('Every cat ranks its top three in the final. The champion takes 70% and the other finalists share 30%.', 'En la final cada michi elige su primero, segundo y tercero. El campeón se lleva el 70% y los demás finalistas comparten el 30%.')}</p></li>
+          <li><Michi dna={pose(1, 2, 1, 0, 1)} /><h3>{L('Adopt a cat', 'Adopta un michi')}</h3>
+            <p>{L('It is your seat on the ship. What you pay goes to the pot, and every cat costs a bit more than the last, so landing early is cheaper.', 'Es tu asiento en la nave. Lo que pagas va al pozo, y cada michi cuesta un poco más que el anterior: aterrizar temprano sale más barato.')}</p></li>
+          <li><Michi dna={pose(3, 1, 2, 2)} /><h3>{L('Show what you built', 'Muestra lo que creaste')}</h3>
+            <p>{L('Three minutes on YouTube. Get to the point: a bored cat falls asleep. You can change the video until entries close.', 'Tres minutos en YouTube. Ve al grano: un michi aburrido se duerme. Puedes cambiar el video hasta que cierren las entregas.')}</p></li>
+          <li><Michi dna={pose(7, 3, 5, 0, 2)} /><h3>{L('Judge like a cat', 'Juzga como un michi')}</h3>
+            <p>{L('You get nine rivals, one for each life. Watch them on the alien TV, tick your notebook and choose your best three.', 'Te tocan nueve rivales, uno por cada vida. Míralos en la tele alienígena, marca tu libreta y elige a tus tres mejores.')}</p></li>
+          <li><Michi dna={pose(0, 2, 0)} crown /><h3>{L('Land on your feet', 'Cae de pie')}</h3>
+            <p>{L('Only ten reach the final, and there every cat votes. The champion keeps 70% of the pot and the other finalists share 30%.', 'Solo diez llegan a la final, y ahí votan todos los michis. El campeón se lleva el 70% del pozo y los demás finalistas se reparten el 30%.')}</p></li>
         </ol>
       </section>
     </>
@@ -128,7 +123,7 @@ function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
       <p><b>{planet.format}.</b> {planet.when}</p>
       <dl>
         <div><dt>{L('Pot', 'Pozo')}</dt><dd>{gnot(h?.pot ?? 0)}</dd></div>
-        <div><dt>{L('Cats on board', 'Michis a bordo')}</dt><dd>{h?.cats ?? 0}</dd></div>
+        <div><dt>{L('The crew', 'La tripulación')}</dt><dd>{h?.cats ?? 0}</dd></div>
         <div><dt>{started ? L('Time to enter', 'Queda para entrar') : L('Starts in', 'Empieza en')}</dt><dd><Countdown to={started ? e.buildEnds : e.starts} /></dd></div>
         <div><dt>{L('Entries close', 'Cierran entregas')}</dt><dd><When at={e.buildEnds} /></dd></div>
       </dl>
@@ -177,29 +172,30 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
   const { data, error } = useLive(chain.getCalendar, [])
   const e = data?.find((x) => x.kind === kind)
   useEffect(() => { if (e && e.hack >= 0) location.replace(`#/hack/${e.hack}`) }, [e?.hack])
-  if (!planet || !e) return <div className="wrap page"><State error={error} /></div>
+  if (!planet) return <div className="wrap page"><State error="planet not found" /></div>
+  if (!e) return <div className="wrap page"><State error={error} /></div>
   const price = e.price + e.deposit, started = chain.now() >= e.starts
   return (<>
     <Landing kind={kind} name={planet.format}>
       <button className="btn light" onClick={toBoard}>{L('See how to enter', 'Ver cómo entrar')}</button></Landing>
     <div className="wrap page split">
       <div>
-        <h2 className="first">{L('What to bring', 'Qué tienes que traer')}</h2>
-        <p className="lead">{L('A YouTube video of three minutes at most. The other cats will watch it on the alien TV and look for this:', 'Un video de YouTube de tres minutos como máximo. Los demás michis lo verán en la tele alienígena y buscarán esto:')}</p>
+        <h2 className="first">{L('What to show the cats', 'Qué mostrarles a los michis')}</h2>
+        <p className="lead">{L('A YouTube video, three minutes at most. They will watch it on the alien TV with a notebook in their paw, looking for this:', 'Un video de YouTube de tres minutos como máximo. Lo verán en la tele alienígena, con la libreta en la pata, buscando esto:')}</p>
         <div className="brief"><ul>{boxes.map((b) => <li key={b}>{b}</li>)}</ul></div>
-        <h2>{L('What you can win', 'Qué puedes ganar')}</h2>
-        <p className="lead">{L('Every ticket goes to the pot. The champion takes 70% and the other finalists share the rest.', 'Todas las entradas van al pozo. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')}</p>
+        <h2>{L('What is at stake', 'Qué está en juego')}</h2>
+        <p className="lead">{L('Everything paid for the cats. The champion keeps 70% and the other finalists share the rest.', 'Todo lo que se pagó por los michis. El campeón se lleva el 70% y los demás finalistas se reparten el resto.')}</p>
       </div>
       <aside className="panel fur f1" id="board">
         <Deco cat="loaf" className="sit sit-loaf" />
         <strong className="pot">{gnot(price)}</strong>
-        <p>{L('for the first cat', 'por el primer michi')}</p>
+        <p>{L('to adopt the first cat', 'para adoptar al primer michi')}</p>
         <div className="clock"><span>{started ? L('Time to enter', 'Queda para entrar') : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
-        {chain.PREVIEW ? <p>{L('Tickets go on sale as soon as the contract is on Gno.land.', 'Las entradas salen a la venta en cuanto el contrato esté en Gno.land.')}</p> : (
+        {chain.PREVIEW ? <p>{L('Adoptions open as soon as the contract is live on Gno.land.', 'Las adopciones abren en cuanto el contrato esté activo en Gno.land.')}</p> : (
           <button className="btn" disabled={s.busy} onClick={async () => {
             if (!s.me) return s.connect()
-            if (await s.act(L('Cat bought', 'Michi comprado'), 'Enter', [kind, e.starts], price + margin(e.step))) location.hash = '#/cats'
-          }}>{s.me ? L('Be the first to land', 'Aterrizar primero') : L('Connect to buy a cat', 'Conecta para comprar')}</button>)}
+            if (await s.act(L('Cat adopted', 'Michi adoptado'), 'Enter', [kind, e.starts], price + margin(e.step))) location.hash = '#/cats'
+          }}>{s.me ? L('Adopt the first cat', 'Adoptar al primer michi') : L('Connect to adopt a cat', 'Conecta para adoptar')}</button>)}
         <Cost price={e.price} step={e.step} deposit={e.deposit} />
         <Schedule h={{ ...e, projects: 0 }} />
       </aside>
@@ -229,11 +225,11 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
   return (<>
     <Landing kind={h.kind} name={title(h)} about={h.about}>
       <b className="pot">{gnot(h.pot)}</b>
-      <button className="btn light" onClick={toBoard}>{h.status === 'building' && !over ? L('Get on board', 'Subir a bordo') : L('See the details', 'Ver los detalles')}</button>
+      <button className="btn light" onClick={toBoard}>{h.status === 'building' && !over ? L('Adopt a cat', 'Adoptar un michi') : L('See the details', 'Ver los detalles')}</button>
     </Landing>
     {alive.length > 0 && <section className={`show ${worlds[h.kind] ?? 'ship'}`}>
       <h2>{h.round === 0 ? (h.projects === 1 ? L('1 project on TV', '1 proyecto en la tele') : L(`${h.projects} projects on TV`, `${h.projects} proyectos en la tele`))
-        : h.status === 'finished' ? L('The finalists on TV', 'Los finalistas en la tele') : L(`${alive.length} survivors on TV`, `${alive.length} sobrevivientes en la tele`)}</h2>
+        : h.status === 'finished' ? L('They landed on their feet', 'Cayeron de pie') : L(`${alive.length} survivors on TV`, `${alive.length} sobrevivientes en la tele`)}</h2>
       <Survivors projects={alive} hack={h.id} /></section>}
     <div className="wrap page split">
       <div>
@@ -246,8 +242,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           </div>
         )}
 
-        <h2 className="first">{L('Who is competing', 'Quiénes compiten')}</h2>
-        {projects.length === 0 ? <State>{L('No projects yet. The first one gets the whole screen.', 'Aún no hay proyectos. El primero tendrá toda la pantalla.')}</State>
+        <h2 className="first">{L('Still in the race', 'Siguen en carrera')}</h2>
+        {projects.length === 0 ? <State>{L('Nothing on TV yet. The first video gets the whole screen.', 'Todavía no hay nada en la tele. El primer video tendrá toda la pantalla.')}</State>
           : <ul className="projects">{alive.map((p) => (
             <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion} sky />
               <div><h3>{p.title}</h3><p>{p.about}</p>{p.prize > 0 && <small className="won">{L(`Won ${gnot(p.prize)}`, `Ganó ${gnot(p.prize)}`)}</small>}</div></a></li>))}</ul>}
@@ -265,19 +261,18 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           <>
             <button className="btn" disabled={s.busy} onClick={async () => {
               if (!s.me) return s.connect()
-              await s.act(L('Cat bought', 'Michi comprado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
+              await s.act(L('Cat adopted', 'Michi adoptado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
               reload()
-            }}>{s.me ? L(`Buy a cat for ${gnot(h.price + h.deposit)}`, `Comprar un michi por ${gnot(h.price + h.deposit)}`) : L('Connect to buy a cat', 'Conecta para comprar')}</button>
+            }}>{s.me ? L(`Adopt a cat for ${gnot(h.price + h.deposit)}`, `Adoptar un michi por ${gnot(h.price + h.deposit)}`) : L('Connect to adopt a cat', 'Conecta para adoptar')}</button>
             <Cost price={h.price} step={h.step} deposit={h.deposit} />
           </>
         )}
         {(h.status === 'building' || h.status === 'judging') && <Schedule h={h} />}
-        {mine.length > 0 && h.status === 'building' && !over && <a className="btn ghost" href="#/cats">{L('Submit your project', 'Enviar tu proyecto')}</a>}
+        {mine.length > 0 && h.status === 'building' && !over && <a className="btn ghost" href="#/cats">{L('Send my video', 'Enviar mi video')}</a>}
         {h.status === 'judging' && (waiting(h) || !over) && <a className="btn" href="#/judge">{L('Judge with my cat', 'Juzgar con mi michi')}</a>}
         {h.status === 'judging' && <p>{L(`${h.ballots} of ${h.cats} cats have voted.`, `Votaron ${h.ballots} de ${h.cats} michis.`)}</p>}
         <Advance h={h} s={s} done={reload} />
-        {h.status === 'refunding' && <p>{L('There weren\'t three projects, or nobody voted in a round. Everyone gets back their ticket and deposit, and sponsors their money.',
-          'No hubo tres proyectos, o nadie votó en una ronda. Todos recuperan su entrada y su garantía, y los patrocinadores su dinero.')}</p>}
+        {h.status === 'refunding' && <p>{L('This ship never took off: there were fewer than three projects, or nobody voted in a round. Everyone gets back all they paid, sponsors too.', 'Esta nave no despegó: hubo menos de tres proyectos, o nadie votó en una ronda. Todos recuperan lo que pagaron, también los patrocinadores.')}</p>}
         {(h.status === 'finished' || h.status === 'refunding') && mine.some((c) => c.due > 0) && <a className="btn" href="#/cats">{L('Claim my money', 'Cobrar mi dinero')}</a>}
 
         <dl>
@@ -297,8 +292,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
       </aside>
 
       <section className="litter">
-        <h2>{L('Cats on board', 'Michis a bordo')}</h2>
-        <p>{L('Each one is an NFT with its own number, and no two have the same mix of fur, eyes, antennae, horns and tentacles. The contract checks it.', 'Cada uno es un NFT con su número, y no hay dos con la misma mezcla de pelaje, ojos, antenas, cuernos y tentáculos. El contrato lo comprueba.')}</p>
+        <h2>{L('The crew', 'La tripulación')}</h2>
+        <p>{L('Every cat is an NFT with its own number. No two have the same mix of fur, eyes, antennae, horns and tentacles: the contract checks before each adoption.', 'Cada michi es un NFT con su propio número. No hay dos con la misma mezcla de pelaje, ojos, antenas, cuernos y tentáculos: el contrato lo revisa antes de cada adopción.')}</p>
         <div>{cats.slice(0, 60).map((c) => <figure key={c.id}><Michi dna={c.dna} crown={c.crown} /><figcaption>#{c.id}</figcaption></figure>)}</div>
       </section>
     </div>
@@ -362,8 +357,8 @@ export function ProjectPage({ hack, id }: { hack: number; id: number }) {
       <div>
         <h1>{p.title}</h1>
         <p className="lead">{p.about}</p>
-        <h2>{L('What judges said', 'Lo que dijeron los jueces')}</h2>
-        {notes.length === 0 ? <State>{L('Nothing yet. Feedback arrives with the first round.', 'Nada todavía. Los comentarios llegan con la primera ronda.')}</State> : <>
+        <h2>{L('What the cats said', 'Lo que dijeron los michis')}</h2>
+        {notes.length === 0 ? <State>{L('The cats are still napping. Their notes arrive with the first round.', 'Los michis siguen en su siesta. Sus notas llegan con la primera ronda.')}</State> : <>
           <ul className="tally">{boxes.map((box, i) => { const yes = notes.filter((n) => n.marks & (1 << i)).length
             return <li key={box}><span>{box}</span><meter min={0} max={notes.length} value={yes} /><b>{L(`${yes} of ${notes.length}`, `${yes} de ${notes.length}`)}</b></li> })}</ul>
           {said.length > 0 && <ul className="notes">{said.map((n) => <li key={`${n.round}-${n.seat}`}><Michi dna={pose(n.seat % 8, 1 + (n.seat % 3), n.seat % 6)} /><p>{n.text}</p></li>)}</ul>}
@@ -389,7 +384,7 @@ export function CatsPage({ s }: { s: Session }) {
     <div className="wrap page">
       <h1>{L('My cats', 'Mis michis')}</h1>
       {!s.me ? <NeedWallet s={s} /> : !data ? <State error={error} /> : data.cats.length === 0 ? (
-        <State>{L('You don\'t have a cat yet. ', 'Todavía no tienes un michi. ')}<a href="#/">{L('Find a hackathon', 'Busca una hackatón')}</a></State>
+        <State>{L('No cats yet, only silence. ', 'Todavía no tienes michis, solo silencio. ')}<a href="#/">{L('Choose a planet and adopt one', 'Elige un planeta y adopta uno')}</a></State>
       ) : (
         <div className="mycats">{data.cats.map((c) => <MyCat key={c.id} c={c} h={data.hacks.get(c.hack)!} s={s} reload={reload} />)}</div>
       )}
@@ -431,8 +426,8 @@ function ProjectForm({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () 
   const video = chain.videoId(link) || p?.video
   return (
     <details open={!p} className={`entry ${worlds[h.kind] ?? ''}`}>
-      <summary>{p ? L(`Edit ${p.title}`, `Editar ${p.title}`) : L('Submit your project', 'Enviar tu proyecto')}</summary>
-      <Form s={s} button={p ? L('Save changes', 'Guardar cambios') : L('Submit project', 'Enviar proyecto')} onSend={async (f) =>
+      <summary>{p ? L(`Edit ${p.title}`, `Editar ${p.title}`) : L('Send my video', 'Enviar mi video')}</summary>
+      <Form s={s} button={p ? L('Save changes', 'Guardar cambios') : L('Send my video', 'Enviar mi video')} onSend={async (f) =>
         (await s.act(L('Project saved', 'Proyecto guardado'), 'Submit', [c.id, f.title, f.about, chain.videoId(f.video), chain.repoOf(f.code)])) && done()}>
         <Field name="title" label={L('Name', 'Nombre')} value={p?.title} min={3} max={60} />
         <Field name="about" label={L('What it does and for whom', 'Qué hace y para quién')} value={p?.about} min={20} max={600} area />
@@ -440,12 +435,12 @@ function ProjectForm({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () 
           <Field name="video" label={L('YouTube link to your video', 'Enlace de YouTube de tu video')} value={p ? `https://youtu.be/${p.video}` : undefined} placeholder="https://youtu.be/…"
             pattern=".*(youtu\.be\/|[?&]v=|\/(shorts|embed|live)\/)[\w\-]{11}([?&#\/].*)?" /></div>
         {video && <img className="thumb" src={`https://i.ytimg.com/vi/${video}/hqdefault.jpg`} alt={L('Preview of your video', 'Vista previa de tu video')} />}
-        <div className="brief"><p>{L('Three minutes at most. It can be unlisted. Judges will look for this:', 'Tres minutos como máximo. Puede ser «no listado». Los jueces buscarán esto:')}</p>
+        <div className="brief"><p>{L('Three minutes at most, and it can be unlisted. The cats will look for this:', 'Tres minutos como máximo, y puede ser «no listado». Los michis buscarán esto:')}</p>
           <ul>{boxes.map((b) => <li key={b}>{b}</li>)}</ul></div>
         <Field name="code" label={L('GitHub repository (optional)', 'Repositorio de GitHub (opcional)')} value={p?.code} optional placeholder="https://github.com/…/…"
           pattern="(https:\/\/(www\.)?github\.com\/)?[A-Za-z0-9\-]+\/[\w.\-]+\/?" />
       </Form>
-      <small>{L('Once you submit, this cat stays with you until the hackathon ends.', 'Cuando envíes el proyecto, este michi se queda contigo hasta que termine la hackatón.')}</small>
+      <small>{L('Once you send it, this cat stays with you until takeoff.', 'Cuando lo envíes, este michi se queda contigo hasta el despegue.')}</small>
     </details>
   )
 }
@@ -466,7 +461,7 @@ export function JudgePage({ s }: { s: Session }) {
     <div className="wrap page"><h1>{L('Judge', 'Juzgar')}</h1>
       {!s.me ? <NeedWallet s={s} /> : !data ? <State error={error} />
         : data.late.length > 0 ? data.late.map((h) => <div key={h.id} className="late"><h2><a href={`#/hack/${h.id}`}>{title(h)}</a></h2><Advance h={h} s={s} done={reload} /></div>)
-        : <State>{L('Nothing to judge right now. Your cats can go back to sleep.', 'No hay nada que juzgar. Tus michis pueden volver a dormir.')}</State>}
+        : <State>{L('Nobody to judge right now. Your cats went back to their nap.', 'Ahora no hay a quién juzgar. Tus michis volvieron a su siesta.')}</State>}
     </div>
   )
   return (<>
@@ -515,7 +510,7 @@ function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => vo
       <div className="wrap head">
         <h1>{title(h)}</h1>
         <p>{runoff ? L('These projects are tied. Rank them again.', 'Estos proyectos empataron. Ordénalos otra vez.')
-          : h.final ? L('This is the final.', 'Esta es la final.') : L(`Round ${h.round}.`, `Ronda ${h.round}.`)} {soon ? L('You can watch now. Voting opens in', 'Ya puedes verlos. La votación abre en') : L('Time left to vote:', 'Queda para votar:')} <b><Countdown to={soon ? h.roundStart : h.roundEnd} /></b></p>
+          : h.final ? L('This is the final. Be a fair cat.', 'Es la final. Sé un michi justo.') : L(`Round ${h.round}.`, `Ronda ${h.round}.`)} {soon ? L('You can watch now. Voting opens in', 'Ya puedes verlos. La votación abre en') : L('Time left to vote:', 'Queda para votar:')} <b><Countdown to={soon ? h.roundStart : h.roundEnd} /></b></p>
       </div>
       <i className="ground" />
       <div className="wrap set-up">
@@ -550,7 +545,7 @@ function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => vo
         <div className="send">
           <button className="btn" disabled={!ready || s.busy} onClick={async () => {
             const texts = data.map((x) => draft.pages[x.id]?.text.trim() ?? '')
-            const ok = await s.act(L('Vote sent', 'Voto enviado'), 'Judge', [c.id, picks.join(','), runoff ? '' : data.map((x) => draft.pages[x.id].yes).join(','), !runoff && texts.some(Boolean) ? texts.join('\n') : ''])
+            const ok = await s.act(L('The cat has spoken', 'El michi ha hablado'), 'Judge', [c.id, picks.join(','), runoff ? '' : data.map((x) => draft.pages[x.id].yes).join(','), !runoff && texts.some(Boolean) ? texts.join('\n') : ''])
             if (ok) { localStorage.removeItem(key); done() }
           }}>{L('Send my vote', 'Enviar mi voto')}</button>
           {!ready && <small>{soon ? L('Voting isn\'t open yet, but your notes are saved.', 'Aún no abre la votación, pero tus notas se guardan.')
@@ -587,7 +582,7 @@ function Schedule({ h }: { h: Pick<Hack, 'starts' | 'buildEnds' | 'slot' | 'proj
 
 function NeedWallet({ s }: { s: Session }) {
   const L = useL()
-  if (chain.PREVIEW) return <State>{L('Your cats will live here as soon as the contract is on Gno.land. Meanwhile, ', 'Tus michis vivirán aquí en cuanto el contrato esté en Gno.land. Mientras tanto, ')}<a href="#/">{L('look at the planets', 'mira los planetas')}</a>.</State>
+  if (chain.PREVIEW) return <State>{L('Your cats will live here as soon as the contract is live on Gno.land. Meanwhile, ', 'Tus michis vivirán aquí en cuanto el contrato esté activo en Gno.land. Mientras tanto, ')}<a href="#/">{L('look at the planets', 'mira los planetas')}</a>.</State>
   return (
     <div className="state">
       <Michi dna={pose(0, 1, 0, 2)} />
