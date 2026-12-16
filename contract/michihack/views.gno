@@ -122,7 +122,7 @@ func (h *hack) projectJSON(p *project) string {
 	return `{"id":` + itoa(p.id) + `,"cat":` + itoa(p.catID) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
 		`","title":` + kit.Quote(title) + `,"about":` + kit.Quote(about) +
 		`,"video":` + kit.Quote(video) + `,"code":` + kit.Quote(code) +
-		`,"out":` + itoa(p.out) + `,"score":` + itoa(p.score) +
+		`,"banned":` + kit.Quote(p.banned) + `,"out":` + itoa(p.out) + `,"score":` + itoa(p.score) +
 		`,"prize":` + i64(c.prize) + `,"champion":` + strconv.FormatBool(p.id == h.champion) + `}`
 }
 

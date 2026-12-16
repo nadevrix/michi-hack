@@ -679,6 +679,42 @@ func TestNoVideoTwice(cur realm, t *testing.T) {
 	Submit(cross(cur), b, "The same one", "Something useful for everyone", video(1), "") // free again
 }
 
+func TestDisqualify(cur realm, t *testing.T) {
+	before := balance(vault())
+	h, ids := fill(cur, 4)
+	admin = house
+	testing.SetRealm(testing.NewUserRealm(user(1)))
+	uassert.AbortsWithMessage(t, cur, "only the house can do this", func() { Disqualify(cross(cur), h, 2, "I don't like it") })
+	testing.SetRealm(testing.NewUserRealm(house))
+	Disqualify(cross(cur), h, 2, "This video belongs to project 3")
+	uassert.True(t, strings.Contains(GetProject(h, 2), `"banned":"This video belongs to project 3"`))
+	uassert.AbortsWithMessage(t, cur, "this project was disqualified", func() { enter(cur, ids[2], 2) })
+
+	next(cur, h)
+	x := mustHack(h)
+	uassert.Equal(t, 3, aliveCount(x.finalists))
+	uassert.False(t, contains(x.assignment(mustCat(ids[0])), 2))
+	testing.SetRealm(testing.NewUserRealm(house))
+	uassert.AbortsWithMessage(t, cur, "the voting has already started", func() { Disqualify(cross(cur), h, 1, "Too late for this") })
+	for i, c := range ids { // the cat of the disqualified project still judges
+		vote(cur, c, i)
+	}
+	endRound(cur, h)
+	uassert.Equal(t, "finished", x.status.String())
+	uassert.Equal(t, int64(0), mustCat(ids[2]).prize)
+	uassert.Equal(t, x.deposit, mustCat(ids[2]).due(x))
+	for _, c := range ids {
+		Claim(cross(cur), c)
+	}
+	uassert.Equal(t, before, balance(vault()))
+
+	h, _ = fill(cur, 3) // one less is not enough for a hackathon
+	testing.SetRealm(testing.NewUserRealm(house))
+	Disqualify(cross(cur), h, 0, "This video belongs to somebody")
+	next(cur, h)
+	uassert.Equal(t, "refunding", mustHack(h).status.String())
+}
+
 func TestNoTwoCatsLookAlike(cur realm, t *testing.T) {
 	taken, takenLook = make([]byte, kit.Looks/8), 0
 	seen := map[kit.Traits]bool{}

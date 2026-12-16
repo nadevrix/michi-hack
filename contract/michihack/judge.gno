@@ -96,14 +96,16 @@ func Advance(cur realm, hackID int) {
 		if now < h.buildEnds {
 			panic("projects can still be submitted")
 		}
-		n := h.projects.Size()
-		if n < minProjects {
+		ids := []int{}
+		h.projects.Iterate("", "", func(_ string, v any) bool {
+			if p := v.(*project); p.banned == "" {
+				ids = append(ids, p.id)
+			}
+			return false
+		})
+		if len(ids) < minProjects {
 			h.status = refunding
 			break
-		}
-		ids := make([]int, n)
-		for i := range ids {
-			ids[i] = i
 		}
 		h.status = judging
 		h.startRound(ids)

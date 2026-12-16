@@ -118,6 +118,9 @@ func Submit(cur realm, catID int, title, about, video, code string) int {
 	var p *project
 	if c.project >= 0 {
 		p = h.project(c.project)
+		if p.banned != "" {
+			panic("this project was disqualified")
+		}
 	} else {
 		if h.projects.Size() >= maxProjects {
 			panic("this hackathon has no room for more projects")

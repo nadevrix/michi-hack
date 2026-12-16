@@ -93,6 +93,25 @@ func SetAdmin(cur realm, to address) {
 	admin = to
 }
 
+// Disqualify takes a project out before the voting starts, for example because
+// it uses somebody else's video, and publishes the reason. Once votes are open
+// not even the house can touch the field. The cat stays in as a judge.
+func Disqualify(cur realm, hackID, projectID int, reason string) {
+	mustAdmin(cur)
+	h := mustHack(hackID)
+	if h.status != building {
+		panic("the voting has already started")
+	}
+	p := h.project(projectID)
+	if p.banned != "" {
+		panic("this project is already disqualified")
+	}
+	mustText("reason", reason, minNote, maxNote)
+	p.banned = reason
+	h.videos.Remove(p.video) // its real author can still enter it
+	chain.Emit("Disqualified", "hack", strconv.Itoa(h.id), "project", strconv.Itoa(p.id), "reason", reason)
+}
+
 // Hiding only affects what is displayed. It never changes votes, winners or
 // money, and the original text stays in the chain's history.
 

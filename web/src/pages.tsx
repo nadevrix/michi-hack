@@ -221,7 +221,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
   const over = due > 0 && Date.now() / 1000 >= due
   const sorted = [...projects].sort((a, b) => Number(b.champion) - Number(a.champion) || b.prize - a.prize || (a.out || 99) - (b.out || 99) || a.id - b.id)
 
-  const alive = sorted.filter((p) => !p.out), out = sorted.filter((p) => p.out)
+  const alive = sorted.filter((p) => !p.out && !p.banned), out = sorted.filter((p) => p.out || p.banned)
 
   return (<>
     <Landing kind={h.kind} name={title(h)} about={h.about}>
@@ -249,7 +249,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
             <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion} sky />
               <div><h3>{p.title}</h3><p>{p.about}</p>{p.prize > 0 && <small className="won">{L(`Won ${gnot(p.prize)}`, `Ganó ${gnot(p.prize)}`)}</small>}</div></a></li>))}</ul>}
         {out.length > 0 && <><h2>{L('Lost in space', 'Perdidos en el espacio')}</h2>
-          <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
+          <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{p.banned ? L(`Disqualified: ${p.banned}`, `Descalificado: ${p.banned}`) : L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
       </div>
 
       <aside className="panel fur f1" id="board">

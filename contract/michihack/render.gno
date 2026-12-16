@@ -146,6 +146,9 @@ func (h *hack) render() string {
 	h.projects.IterateByOffset(0, 100, func(_ string, v any) bool {
 		p := v.(*project)
 		b.WriteString("- " + h.projectLink(p))
+		if p.banned != "" {
+			b.WriteString(", disqualified: " + sanitize.InlineText(p.banned))
+		}
 		if p.out > 0 {
 			b.WriteString(", out in round " + itoa(p.out))
 		}

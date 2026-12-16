@@ -43,6 +43,7 @@ export type Edition = {
 export type Project = {
   id: number; cat: number; dna: string; title: string; about: string
   video: string; code: string // a YouTube id and "owner/name" on GitHub, never links
+  banned: string // why the house took it out before the voting
   out: number; score: number; prize: number; champion: boolean
 }
 export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
