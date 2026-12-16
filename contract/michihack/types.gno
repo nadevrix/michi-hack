@@ -88,7 +88,8 @@ type hack struct {
 	finalists  []byte
 	draw       kit.Draw
 
-	champion int   // project id, -1 until there is one
+	luck     uint64 // stirred by every vote; settles what stays level after the runoffs
+	champion int    // project id, -1 until there is one
 	feeDue   int64 // waiting to be withdrawn by the house
 }
 

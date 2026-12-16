@@ -71,6 +71,7 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 
 	c.voted = h.ballot
 	h.ballots++
+	h.luck = kit.Mix(h.luck ^ uint64(now)*uint64(c.id+1) + uint64(time.Now().Nanosecond()))
 	// Runoffs come without notice, so missing one never costs the deposit.
 	if h.tie == 0 && c.judged == h.round-1 {
 		c.judged++
@@ -222,7 +223,7 @@ func (h *hack) closeBallot() {
 		return
 	}
 	n := aliveCount(h.alive)
-	rank := ranking{list: make([]*project, n), luck: newRng(pad(h.id) + "|" + strconv.Itoa(h.ballot) + "|luck").next()}
+	rank := ranking{list: make([]*project, n), luck: kit.Mix(h.luck + uint64(h.ballot))}
 	for i := range rank.list {
 		p := h.project(aliveAt(h.alive, i))
 		p.score = p.points
@@ -384,9 +385,11 @@ func contains(list []int, v int) bool {
 
 // ranking orders projects from best to worst. Only the score decides who goes
 // through without a runoff. The rest settles what is still level after the
-// last one: the last group round and then luck, drawn when the votes are
-// counted. Submitting early gives nothing, so nobody rushes in a placeholder.
-// Mix never gives two ids the same number, so the order is never in doubt.
+// last one: the last group round and then luck. Submitting early gives
+// nothing, so nobody rushes in a placeholder. The luck comes from the moment
+// each vote was cast and is fixed when the voting closes: whoever calls Advance
+// can't try again for a better one, whenever they call. Mix never gives two
+// ids the same number, so the order is never in doubt.
 type ranking struct {
 	list []*project
 	luck uint64

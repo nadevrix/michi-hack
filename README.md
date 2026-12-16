@@ -45,7 +45,7 @@ From one hour before entries close, tickets are for the next edition, so nobody 
 
 ### Ties
 
-Projects clearly above the cut go on and those clearly below are out. Only the ones level on the line play a runoff for the seats left, with less time each round, and their own cats sit it out. The same decides first place. A judge always votes for as many projects as there are seats to fill, three at most. If the third runoff is still level, or nobody is left to vote, the better result in the last group round decides, and then a draw. There is always exactly one champion, and losing a runoff for first place doesn't lose a finalist's share.
+Projects clearly above the cut go on and those clearly below are out. Only the ones level on the line play a runoff for the seats left, with less time each round, and their own cats sit it out. The same decides first place. A judge always votes for as many projects as there are seats to fill, three at most. If the third runoff is still level, or nobody is left to vote, the better result in the last group round decides, and then luck. There is always exactly one champion, and losing a runoff for first place doesn't lose a finalist's share.
 
 Missing a round costs the deposit, which joins the prize. Runoffs come without notice, so missing one costs nothing.
 
@@ -104,7 +104,8 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 | Judges vote for three of nine, without order or scores | Strict and generous judges count the same, and a vote is a click. In [a simulation](scripts/simulate.py) with 100 projects and noisy judges, the best one reaches the final 94% of the time. Ranking the three would add two points, and a rule to explain |
 | Assignments come from a formula, not a stored list | Every project is seen equally often, next to different rivals, at no storage cost |
 | A project's score is the share of the judges who saw it that voted for it | Judges who don't show up never hurt a project |
-| The last tie-break is a draw, not who submitted first | An early placeholder would win every tie |
+| The last tie-break is luck, not who submitted first | An early placeholder would win every tie |
+| That luck is fixed by the votes, before anybody counts them | Calling `Advance` again and again can't buy a better draw |
 | Projects are a YouTube id and a GitHub `owner/name`, never a link | No entry can send a judge to a malicious site |
 | The house can cover a text, not remove a project | Removing rivals would let it choose the winner |
 | Prizes are claimed one by one | A wallet that can't receive coins can't block the others |
@@ -114,7 +115,7 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 
 ## How it was checked
 
-- 43 tests for the realm and 7 for the shop run on every push. They force ties at every stage and count coins: in each one, the contract ends with exactly what it had before the hackathon.
+- 44 tests for the realm and 7 for the shop run on every push. They force ties at every stage and count coins: in each one, the contract ends with exactly what it had before the hackathon.
 - Three hackathons of 30, 120 and 250 projects were played on a local chain with one wallet per player. Counting a round costs under a million gas per project, so the 500 a hackathon accepts fit many times in a block.
 - The same code was published on the test network with a throwaway wallet before the official one, to see it enabled and to buy, submit and be refused there.
 - Three independent reviews by AI agents looked for ways to take or trap coins and replayed several hundred hackathons, from 3 to 500 projects, against a second implementation of the rules. What they found is fixed. This is not a professional audit.
@@ -124,7 +125,7 @@ One thing worth knowing if you publish on Gno.land today: both networks hold a n
 ## What it doesn't solve
 
 - **One person can use several wallets.** A wallet gets one cat per hackathon, but the chain can't tell who is behind it. In a small hackathon, as many wallets as honest players are enough to win. Rising prices, the deposit and random groups make it expensive, not impossible.
-- **Randomness** comes from the block time. A transaction with several messages can undo a draw it doesn't like, one try per block, until someone else calls `Advance`. The keeper does it within seconds. Validators could influence it too.
+- **Randomness** comes from the block time. Which projects each judge gets is drawn when a stage starts, and a transaction with several messages can undo a draw it doesn't like, one try per block, until someone else calls `Advance`. The luck that settles a tie nobody could break is different: every vote stirs it and it is fixed when the voting closes, so whoever counts the votes can't try again, but whoever votes last has a say in it. Validators could influence both.
 - **Anybody can enter somebody else's video.** Judges have to notice; nobody can be disqualified.
 - **The daily vote lasts two hours,** from noon UTC.
 - **Videos live on YouTube,** and portraits on a web host. Authors can delete a video, and YouTube sees who plays it. The drawing of each cat is the part that lives on the chain.

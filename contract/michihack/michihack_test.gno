@@ -1342,3 +1342,28 @@ func TestLastHourBelongsToTheNextEdition(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(user(820)))
 	Submit(cross(cur), mine, "Just in time", "Something useful for everyone", video(820), "")
 }
+
+// What is still level after the runoffs is settled by luck that the votes
+// fixed. Counting them sooner or later, or in another block, changes nothing.
+func TestLuckIsFixedWhenTheVoteCloses(cur realm, t *testing.T) {
+	for _, late := range []int64{0, 7, 3000} {
+		h, ids := fill(cur, 3)
+		next(cur, h)
+		x := mustHack(h)
+		for i, picks := range []string{"1", "2", "0"} { // everybody level, and nobody left to vote in a runoff
+			testing.SetRealm(testing.NewUserRealm(user(i)))
+			Judge(cross(cur), ids[i], picks, marksFor(2), "")
+		}
+		best := 0
+		for id := 1; id < 3; id++ {
+			if luck := kit.Mix(x.luck + uint64(x.ballot)); kit.Mix(luck+uint64(id)) < kit.Mix(luck+uint64(best)) {
+				best = id
+			}
+		}
+		wait(x.roundEnd + late)
+		testing.SetRealm(testing.NewUserRealm(user(0)))
+		Advance(cross(cur), h)
+		uassert.Equal(t, "finished", x.status.String())
+		uassert.Equal(t, best, x.champion, "the champion was already decided when the vote closed")
+	}
+}

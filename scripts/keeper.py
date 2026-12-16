@@ -77,6 +77,8 @@ while True:
     try:
         total = int(view("HackCount()").split("(")[1].split()[0])
     except Exception as e:  # the network comes and goes; the loop must not
+        if ONCE:
+            sys.exit(f"the network did not answer: {e}")
         log("retrying:", e)
         total = 0
     pause = 10
