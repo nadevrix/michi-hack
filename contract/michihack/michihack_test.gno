@@ -802,12 +802,17 @@ func TestChampionsBecomeKings(cur realm, t *testing.T) {
 	for kind, want := range []string{"bronze", "silver", "gold", "gold"} {
 		m := metals[crownOf(kind)]
 		uassert.Equal(t, want, m.name)
+		seen := ""
 		for dna := uint64(0); dna < 8; dna++ { // whatever its fur was
 			svg := drawCat(&cat{dna: dna, crown: crownOf(kind)})
+			gem := svg[strings.LastIndex(svg, `r="11" fill="`)+13:][:7]
+			uassert.Equal(t, "#", gem[:1])
+			uassert.False(t, strings.Contains(seen, gem), "two kings look alike")
+			seen += gem
 			uassert.Equal(t, 1, strings.Count(svg, "</svg>"))
 			uassert.Equal(t, 1, strings.Count(svg, "<svg"))
 			uassert.True(t, strings.Contains(svg, `stop-color="`+m.base))
-			uassert.False(t, strings.Contains(svg, "#e9e6ef"))
+			uassert.False(t, strings.Contains(svg, `stop-color="#e9e6ef`))
 		}
 	}
 }

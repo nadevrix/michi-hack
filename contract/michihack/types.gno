@@ -67,7 +67,7 @@ type hack struct {
 
 	status   status
 	cats     *avl.Tree // seat (padded) -> cat id (int)
-	owners   *avl.Tree // wallets holding a cat of this hackathon until it ends
+	owners   *avl.Tree // wallets holding a cat, kept while tickets are on sale
 	projects *avl.Tree // project id (padded) -> *project
 	sponsors *avl.Tree // sponsor id (padded) -> *sponsor
 	notes    *avl.Tree // "round/seat" (padded) -> *ballot

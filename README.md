@@ -27,7 +27,7 @@ Open hackathons need somebody to fund the prize and a few judges to read hundred
 3. **Submit a video.** YouTube, three minutes at most, plus a GitHub repository if you like. You can change it until entries close.
 4. **Judge.** Each cat gets nine random projects, never its own. It ticks six boxes for each and ranks the best three: 3, 2 and 1 points.
 5. **Survive.** The best tenth goes on, at least ten. Then a new draw, until ten or fewer are left.
-6. **Final.** Every cat ranks the finalists. The champion takes 70% of the pot and its NFT evolves into a legendary king, drawn again by the contract in bronze, silver or gold for daily, weekly and monthly hackathons. The other finalists share the rest.
+6. **Final.** Every cat ranks the finalists. The champion takes 70% of the pot and its NFT evolves into a legendary king, drawn again by the contract in bronze, silver or gold for daily, weekly and monthly hackathons (gold for special ones too). The other finalists share the rest.
 
 With fewer than three projects, or a round where nobody votes, everybody gets their money back, sponsors included.
 
@@ -98,7 +98,7 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 
 - **Skins:** enter a hackathon wearing any cat you already own.
 - **Rarer cats** in weekly and monthly hackathons.
-- **A market** for cats, as a separate realm. They are already transferable GRC721 tokens, so the hackathon contract doesn't need to change.
+- **A market** for cats, as a separate realm. Cats are already GRC721 tokens with approvals, which is all a market needs: the cat stays with its owner until it sells.
 
 ## Credits
 

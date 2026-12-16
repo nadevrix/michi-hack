@@ -66,7 +66,7 @@ func sell(cur realm, h *hack, sent int64) int {
 	}
 
 	buyer := cur.Previous().Address()
-	h.seatOwner(buyer)
+	h.mustBeFirst(buyer)
 	c := &cat{
 		id:      cats.Size(),
 		hackID:  h.id,
@@ -77,6 +77,7 @@ func sell(cur realm, h *hack, sent int64) int {
 	c.dna = uniqueLook(newRng(buyer.String() + "|" + strconv.Itoa(c.id)).next())
 	cats.Set(pad(c.id), c)
 	h.cats.Set(pad(c.seat), c.id)
+	h.owners.Set(buyer.String(), true)
 	h.pot += price
 	must(ledger.Mint(buyer, tokenID(c.id)))
 

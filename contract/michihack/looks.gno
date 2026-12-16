@@ -33,7 +33,8 @@ func uniqueLook(dna uint64) uint64 {
 
 // The cat that wins a hackathon becomes a king: same cat, same number, but its
 // fur turns to metal, light comes out from behind and it wears a crown. The
-// metal tells which kind of hackathon it won.
+// metal tells which kind of hackathon it won, and the jewel keeps the color its
+// fur had, so two kings never look the same either.
 type metal struct{ name, base, shade, light string }
 
 var metals = []metal{
@@ -59,6 +60,7 @@ func crownOf(kind int) int {
 const (
 	moonWhite = 5 // the fur that is recolored into metal
 	skyEnd    = `fill="url(#s)"/>`
+	furStop   = `offset=".45" stop-color="`
 )
 
 func drawCat(c *cat) string {
@@ -66,6 +68,8 @@ func drawCat(c *cat) string {
 		return kit.DrawCat(c.dna, false)
 	}
 	m := metals[c.crown]
+	before := kit.DrawCat(c.dna, false)
+	fur := before[strings.Index(before, furStop)+len(furStop):][:len("#rrggbb")]
 	svg := kit.DrawCat(c.dna-c.dna%8+moonWhite, false)
 	svg = strings.NewReplacer("#e9e6ef", m.base, "#a9a3ba", m.shade, "#ffffff", m.light).Replace(svg)
 	at := strings.Index(svg, skyEnd) + len(skyEnd)
@@ -74,7 +78,7 @@ func drawCat(c *cat) string {
 		`<circle cx="200" cy="200" r="168" fill="` + m.light + `" opacity=".2"/>` +
 		strings.TrimSuffix(svg[at:], "</svg>") +
 		`<path d="M146 118L138 62L172 88L200 48L228 88L262 62L254 118Z" fill="` + m.base + `" stroke="` + m.shade +
-		`" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="100" r="7" fill="#e5383b"/></svg>`
+		`" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="98" r="11" fill="` + fur + `" stroke="#14101f" stroke-width="3"/></svg>`
 }
 
 func catImage(c *cat) string {
