@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { traitsOf } from './chain'
+import { CHAIN, now, traitsOf } from './chain'
 
 export type Lang = 'en' | 'es'
 export const LangContext = createContext<Lang>('en')
@@ -14,21 +14,25 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[], every = 8000
   const [state, set] = useState<{ data?: T; error?: string }>({})
   const reload = useRef(() => {})
   useEffect(() => {
-    let on = true
+    let on = true, got = false, last = 0
     set({})
-    const run = () => load().then((data) => on && set({ data }), (e) => on && set((s) => (s.data ? s : { error: String(e.message ?? e) })))
+    const run = () => {
+      const mine = ++last // a slow answer must not replace a newer one
+      load().then((data) => { if (on && mine === last) { got = true; set({ data }) } },
+        (e) => { if (on && mine === last) set((s) => (s.data ? s : { error: String(e.message ?? e) })) })
+    }
     reload.current = run
     run()
-    const t = setInterval(() => !document.hidden && run(), every)
+    const t = setInterval(() => !document.hidden && (!got || every <= 8000) && run(), 8000)
     return () => { on = false; clearInterval(t) }
   }, deps)
   return { ...state, reload: () => reload.current() }
 }
 
 export function useNow() {
-  const [now, set] = useState(() => Date.now() / 1000)
-  useEffect(() => { const t = setInterval(() => set(Date.now() / 1000), 1000); return () => clearInterval(t) }, [])
-  return now
+  const [at, set] = useState(now)
+  useEffect(() => { const t = setInterval(() => set(now()), 1000); return () => clearInterval(t) }, [])
+  return at
 }
 
 /** Every date on the site is UTC, so the whole world reads the same hour. */
@@ -96,12 +100,30 @@ export function Logo() {
   )
 }
 
-export function State({ error, children }: { error?: string; children?: ReactNode }) {
+/** What went wrong, in the visitor's words instead of the contract's. */
+export function useProblem() {
   const L = useL()
+  const known: [RegExp, string][] = [
+    [/not found/, L('This page doesn\'t exist. Maybe the link is cut.', 'Esta página no existe. Quizá el enlace está cortado.')],
+    [/wrong-network/, L(`Switch Adena to the ${CHAIN} network and try again.`, `Cambia Adena a la red ${CHAIN} e inténtalo otra vez.`)],
+    [/send at least/, L('Somebody bought first and the price went up. Try again with the new one.', 'Alguien compró antes y el precio subió. Inténtalo con el nuevo.')],
+    [/closed to new entries/, L('Entries for that one just closed. Look at the planets again.', 'Las inscripciones de esa acaban de cerrar. Mira otra vez los planetas.')],
+    [/no open round/, L('There is no vote open right now.', 'Ahora no hay ninguna votación abierta.')],
+    [/already voted/, L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')],
+    [/video is already/, L('That video is already in this hackathon.', 'Ese video ya está en esta hackatón.')],
+    [/still open|still be submitted/, L('That stage hasn\'t ended yet.', 'Esa etapa todavía no termina.')],
+    [/insufficient|not enough/i, L('You need more GNOT for this, including the network\'s storage deposit.', 'Te faltan GNOT para esto, contando el depósito de almacenamiento de la red.')],
+    [/locked/i, L('Unlock Adena and try again.', 'Desbloquea Adena e inténtalo otra vez.')],
+  ]
+  return (message: string) => known.find(([is]) => is.test(message))?.[1] ?? L(`It didn't work: ${message}`, `No se pudo: ${message}`)
+}
+
+export function State({ error, children }: { error?: string; children?: ReactNode }) {
+  const L = useL(), problem = useProblem()
   return (
     <div className="state">
       <Michi dna={pose(5, error ? 1 : 2, 3)} />
-      <p>{children ?? (error
+      <p>{children ?? (error && /not found/.test(error) ? problem(error) : error
         ? L('The network isn\'t answering. Check your connection; this page retries by itself.', 'La red no responde. Revisa tu conexión; esta página reintenta sola.')
         : L('Waking up the cats…', 'Despertando a los michis…'))}</p>
     </div>

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import * as chain from './chain'
 import { Laser } from './Laser'
 import { CatsPage, HackPage, Home, JudgePage, PlanetPage, ProjectPage, type Session } from './pages'
-import { Deco, LangContext, Logo, Michi, pose, useL, type Lang } from './ui'
+import { Deco, LangContext, Logo, Michi, pose, useL, useProblem, type Lang } from './ui'
 
 function useRoute() {
   const [hash, set] = useState(location.hash)
@@ -19,8 +19,14 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/')
 }
 
+/** Storage can be blocked; the site works without it. */
+const memory = {
+  get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private window */ } },
+}
+
 function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
-  const L = useL()
+  const L = useL(), problem = useProblem()
   const [page, a, b] = useRoute()
   const [me, setMe] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -31,17 +37,28 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     me, busy,
     connect: () => {
       if (!chain.hasWallet()) { location.hash = '#/cats'; return }
-      chain.connect().then(setMe, (e) => !(e instanceof chain.Rejected) && setToast({ text: e.message, bad: true }))
+      chain.connect().then((who) => { setMe(who); memory.set('connected', '1') }, (e) => !(e instanceof chain.Rejected) && setToast({ text: problem(e.message), bad: true }))
     },
     act: async (what, func, args, send) => {
       setBusy(true)
       try { await chain.call(me!, func, args, send); setToast({ text: what }); return true }
       catch (e) {
-        if (!(e instanceof chain.Rejected)) setToast({ text: (e as Error).message, bad: true })
+        if (!(e instanceof chain.Rejected)) setToast({ text: problem((e as Error).message), bad: true })
         return false
       } finally { setBusy(false) }
     },
   }
+  // Come back connected after a reload, and follow the account chosen in Adena,
+  // which puts itself in the page a moment after it loads.
+  useEffect(() => {
+    if (chain.PREVIEW) return
+    const t = setTimeout(() => {
+      const follow = () => { chain.connect().then(setMe, () => setMe(undefined)) }
+      if (memory.get('connected') && chain.hasWallet()) follow()
+      chain.onWalletChange(() => memory.get('connected') && follow())
+    }, 600)
+    return () => clearTimeout(t)
+  }, [])
   const links: [string, string][] = [['', L('Hackathons', 'Hackatones')], ['judge', L('Judge', 'Juzgar')], ['cats', L('My cats', 'Mis michis')]]
   const home = !page
   return (
@@ -50,7 +67,7 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         <a className="brand" href="#/"><Logo />Michi Hack</a>
         <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
-        {!chain.PREVIEW && <button className="btn small" onClick={s.connect} disabled={!!me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
+        {!chain.PREVIEW && <button className="btn small" onClick={s.connect} title={me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
       </div></header>
 
       <main>
@@ -66,8 +83,8 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
 }
 
 function Root() {
-  const [lang, set] = useState<Lang>(() => (localStorage.getItem('lang') as Lang) || 'en')
-  const setLang = (l: Lang) => { localStorage.setItem('lang', l); document.documentElement.lang = l; set(l) }
+  const [lang, set] = useState<Lang>(() => (memory.get('lang') as Lang) || 'en')
+  const setLang = (l: Lang) => { memory.set('lang', l); document.documentElement.lang = l; set(l) }
   useEffect(() => { document.documentElement.lang = lang }, [])
   return <LangContext.Provider value={lang}><App lang={lang} setLang={setLang} /></LangContext.Provider>
 }

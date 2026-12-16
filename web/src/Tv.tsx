@@ -24,6 +24,7 @@ export function Tv({ p, step, sign, children }: { p: Project; step?: (by: number
   const L = useL()
   const [on, setOn] = useState<number>()
   const [noise, setNoise] = useState(false)
+  const [shown, show] = useState<number>()
   const from = useRef<number | null>(null)
   useEffect(() => {
     setNoise(true)
@@ -41,7 +42,10 @@ export function Tv({ p, step, sign, children }: { p: Project; step?: (by: number
           from.current = null
           if (step && Math.abs(moved) > 40) step(moved < 0 ? 1 : -1)
         }}>
-        {!p.video ? <p>{L('This video was hidden by the house.', 'La casa ocultó este video.')}</p> : on === p.id ? (
+        {p.hidden && shown !== p.id ? (
+          <p>{L('The house covered this project because its content may be offensive.', 'La casa cubrió este proyecto porque su contenido puede ser ofensivo.')}
+            <button className="btn small" onClick={() => show(p.id)}>{L('Show it anyway', 'Verlo de todos modos')}</button></p>
+        ) : on === p.id ? (
           <iframe key={p.video} title={p.title} src={`https://www.youtube-nocookie.com/embed/${p.video}?autoplay=1&rel=0&playsinline=1`}
             sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
@@ -103,7 +107,7 @@ export function Survivors({ projects, hack }: { projects: Project[]; hack: numbe
 export function Channels({ projects, at, go, note }: { projects: Project[]; at: number; go: (i: number) => void; note?: (p: Project) => ReactNode }) {
   return (
     <ol className="channels">{projects.map((p, i) => (
-      <li key={p.id}><button aria-current={i === at || undefined} onClick={() => go(i)} title={p.title}>
+      <li key={p.id}><button aria-current={i === at || undefined} onClick={() => go(i)} title={p.title} aria-label={`${i + 1}. ${p.title}`}>
         <Michi dna={p.dna} /><b>{i + 1}</b>{note?.(p)}</button></li>))}</ol>
   )
 }

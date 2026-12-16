@@ -17,13 +17,17 @@ function useStage() {
     return h.tie ? `${round}, ${L('runoff', 'desempate')} ${h.tie}` : round
   }
 }
-const waiting = (h: Hack) => h.status === 'judging' && Date.now() / 1000 < h.roundStart
+const waiting = (h: Hack) => h.status === 'judging' && chain.now() < h.roundStart
+/** The stage ended and somebody has to start the next one. A contract can't do it by itself. */
+const stuck = (h: Hack) => (h.status === 'building' && chain.now() >= h.buildEnds) || (h.status === 'judging' && chain.now() >= h.roundEnd)
+/** Others may buy while the wallet is open. The contract returns what's left over. */
+const margin = (step: number) => 5 * step
 const deadline = (h: Hack) => (h.status === 'building' ? h.buildEnds : waiting(h) ? h.roundStart : h.status === 'judging' ? h.roundEnd : 0)
 
 /** Editions are named by the contract in English: Daily #3. */
 function useTitle() {
   const L = useL()
-  return (h: Hack) => (h.kind < 0 ? h.title : h.title.replace(/^\w+/, (w) => L(w, ['Diaria', 'Semanal', 'Mensual'][h.kind])))
+  return (h: Hack) => (h.kind < 0 ? h.title : h.title.replace(/^(Daily|Weekly|Monthly)\b/, (w) => L(w, ['Diaria', 'Semanal', 'Mensual'][h.kind])))
 }
 
 // ---------------------------------------------------------------- planets
@@ -55,7 +59,7 @@ export function Home() {
   const L = useL()
   const { data, error } = useLive(async () => {
     const [calendar, hacks] = await Promise.all([chain.getCalendar(), chain.getHacks()])
-    return { calendar, hacks, past: hacks.filter((h) => !calendar.some((e) => e.hack === h.id)) }
+    return { calendar, hacks, past: hacks.filter((h) => !calendar.some((e) => e.hack === h.id)).slice(0, 12) }
   }, [])
   return (
     <>
@@ -88,7 +92,7 @@ export function Home() {
         )}
       </div></section>
       {data && data.past.length > 0 && <section className="wrap past">
-        <h2>{L('Voting and finished', 'En votación y terminadas')}</h2>
+        <h2>{L('More hackathons', 'Más hackatones')}</h2>
         <div className="cards">{data.past.map((h, i) => <HackCard key={h.id} h={h} i={i + 3} />)}</div></section>}
 
       <div className="edges" aria-hidden="true">
@@ -100,7 +104,7 @@ export function Home() {
           <li><Michi dna={pose(1, 2, 1, 0, 1)} /><h3>{L('Buy a cat', 'Compra un michi')}</h3>
             <p>{L('It gets you in. Its price goes to the pot, and each cat costs a bit more than the last.', 'Es tu inscripción. Lo que pagas va al pozo, y cada michi cuesta un poco más que el anterior.')}</p></li>
           <li><Michi dna={pose(3, 1, 2, 2)} /><h3>{L('Build and submit', 'Crea y envía')}</h3>
-            <p>{L('Show your project in a three-minute video before entries close. No video, no refund of the ticket.', 'Muestra tu proyecto en un video de tres minutos antes de que cierren las entregas. Sin video, la entrada no se devuelve.')}</p></li>
+            <p>{L('Show your project in a three-minute video before entries close. You can change it until then.', 'Muestra tu proyecto en un video de tres minutos antes de que cierren las entregas. Puedes cambiarlo hasta entonces.')}</p></li>
           <li><Michi dna={pose(7, 3, 5, 0, 2)} /><h3>{L('Judge nine rivals', 'Juzga a nueve rivales')}</h3>
             <p>{L('One for each life of your cat. Watch them on the alien TV, tick the notebook and rank your best three.', 'Uno por cada vida de tu michi. Míralos en la tele alienígena, marca la libreta y elige tus tres mejores.')}</p></li>
           <li><Michi dna={pose(0, 2, 0)} crown /><h3>{L('Ten finalists, one champion', 'Diez finalistas, un campeón')}</h3>
@@ -114,7 +118,7 @@ export function Home() {
 const sitters = ['sitter', 'kitten', 'stalker', 'kid']
 
 function PlanetCard({ e, h }: { e: Edition; h?: Hack }) {
-  const L = useL(), planet = usePlanets()[e.kind], started = Date.now() / 1000 >= e.starts
+  const L = useL(), planet = usePlanets()[e.kind], started = chain.now() >= e.starts
   const to = h ? `#/hack/${h.id}` : `#/planet/${e.kind}`
   return (
     <article className={`planet ${worlds[e.kind]}`}>
@@ -144,7 +148,7 @@ function HackCard({ h, i }: { h: Hack; i: number }) {
       <dl>
         <div><dt>{L('Pot', 'Pozo')}</dt><dd>{gnot(h.pot)}</dd></div>
         <div><dt>{L('Cats', 'Michis')}</dt><dd>{h.cats}</dd></div>
-        {deadline(h) > 0 && <div><dt>{waiting(h) ? L('Vote opens in', 'Se vota en') : L('Time left', 'Queda')}</dt><dd><Countdown to={deadline(h)} /></dd></div>}
+        {stuck(h) ? <div><dt>{L('Next stage', 'Siguiente etapa')}</dt><dd>{L('Ready to start', 'Lista para empezar')}</dd></div> : deadline(h) > 0 && <div><dt>{waiting(h) ? L('Vote opens in', 'Se vota en') : L('Time left', 'Queda')}</dt><dd><Countdown to={deadline(h)} /></dd></div>}
       </dl>
     </a>
   )
@@ -174,7 +178,7 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
   const e = data?.find((x) => x.kind === kind)
   useEffect(() => { if (e && e.hack >= 0) location.replace(`#/hack/${e.hack}`) }, [e?.hack])
   if (!planet || !e) return <div className="wrap page"><State error={error} /></div>
-  const price = e.price + e.deposit, started = Date.now() / 1000 >= e.starts
+  const price = e.price + e.deposit, started = chain.now() >= e.starts
   return (<>
     <Landing kind={kind} name={planet.format}>
       <button className="btn light" onClick={toBoard}>{L('See how to enter', 'Ver cómo entrar')}</button></Landing>
@@ -194,10 +198,9 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
         {chain.PREVIEW ? <p>{L('Tickets go on sale as soon as the contract is on Gno.land.', 'Las entradas salen a la venta en cuanto el contrato esté en Gno.land.')}</p> : (
           <button className="btn" disabled={s.busy} onClick={async () => {
             if (!s.me) return s.connect()
-            if (await s.act(L('Cat bought', 'Michi comprado'), 'Enter', [kind], price)) location.hash = '#/cats'
+            if (await s.act(L('Cat bought', 'Michi comprado'), 'Enter', [kind, e.starts], price + margin(e.step))) location.hash = '#/cats'
           }}>{s.me ? L('Be the first to land', 'Aterrizar primero') : L('Connect to buy a cat', 'Conecta para comprar')}</button>)}
-        <small>{L(`${gnot(e.price)} go to the pot and aren't refunded, even if you don't submit a project. ${gnot(e.deposit)} are a deposit: you get it back if you judge every round. Each cat costs ${gnot(e.step)} more than the last.`,
-          `${gnot(e.price)} van al pozo y no se devuelven, aunque no presentes proyecto. ${gnot(e.deposit)} son una garantía: la recuperas si juzgas en todas las rondas. Cada michi cuesta ${gnot(e.step)} más que el anterior.`)}</small>
+        <Cost price={e.price} step={e.step} deposit={e.deposit} />
         <Schedule h={{ ...e, projects: 0 }} />
       </aside>
     </div>
@@ -218,10 +221,10 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
   const mine = cats.filter((c) => c.owner === s.me)
   const champion = projects.find((p) => p.champion)
   const due = deadline(h)
-  const over = due > 0 && Date.now() / 1000 >= due
+  const over = due > 0 && chain.now() >= due
   const sorted = [...projects].sort((a, b) => Number(b.champion) - Number(a.champion) || b.prize - a.prize || (a.out || 99) - (b.out || 99) || a.id - b.id)
 
-  const alive = sorted.filter((p) => !p.out && !p.banned), out = sorted.filter((p) => p.out || p.banned)
+  const alive = sorted.filter((p) => !p.out), out = sorted.filter((p) => p.out)
 
   return (<>
     <Landing kind={h.kind} name={title(h)} about={h.about}>
@@ -249,7 +252,7 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
             <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} crown={p.champion} sky />
               <div><h3>{p.title}</h3><p>{p.about}</p>{p.prize > 0 && <small className="won">{L(`Won ${gnot(p.prize)}`, `Ganó ${gnot(p.prize)}`)}</small>}</div></a></li>))}</ul>}
         {out.length > 0 && <><h2>{L('Lost in space', 'Perdidos en el espacio')}</h2>
-          <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{p.banned ? L(`Disqualified: ${p.banned}`, `Descalificado: ${p.banned}`) : L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
+          <ul className="lost">{out.map((p) => <li key={p.id}><a href={`#/hack/${h.id}/${p.id}`}><Michi dna={p.dna} />{p.title}<small>{L(`Out in round ${p.out}`, `Salió en la ronda ${p.out}`)}</small></a></li>)}</ul></>}
       </div>
 
       <aside className="panel fur f1" id="board">
@@ -262,25 +265,19 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           <>
             <button className="btn" disabled={s.busy} onClick={async () => {
               if (!s.me) return s.connect()
-              if (await s.act(L('Cat bought', 'Michi comprado'), 'BuyCat', [h.id], h.price + h.deposit)) reload()
+              await s.act(L('Cat bought', 'Michi comprado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
+              reload()
             }}>{s.me ? L(`Buy a cat for ${gnot(h.price + h.deposit)}`, `Comprar un michi por ${gnot(h.price + h.deposit)}`) : L('Connect to buy a cat', 'Conecta para comprar')}</button>
-            <small>{L(`${gnot(h.price)} go to the pot and aren't refunded, even if you don't submit a project. ${gnot(h.deposit)} are a deposit: you get it back if you judge every round.`,
-              `${gnot(h.price)} van al pozo y no se devuelven, aunque no presentes proyecto. ${gnot(h.deposit)} son una garantía: la recuperas si juzgas en todas las rondas.`)}</small>
+            <Cost price={h.price} step={h.step} deposit={h.deposit} />
           </>
         )}
         {(h.status === 'building' || h.status === 'judging') && <Schedule h={h} />}
-        {mine.length > 0 && h.status === 'building' && <a className="btn ghost" href="#/cats">{L('Submit your project', 'Enviar tu proyecto')}</a>}
+        {mine.length > 0 && h.status === 'building' && !over && <a className="btn ghost" href="#/cats">{L('Submit your project', 'Enviar tu proyecto')}</a>}
         {h.status === 'judging' && (waiting(h) || !over) && <a className="btn" href="#/judge">{L('Judge with my cat', 'Juzgar con mi michi')}</a>}
         {h.status === 'judging' && <p>{L(`${h.ballots} of ${h.cats} cats have voted.`, `Votaron ${h.ballots} de ${h.cats} michis.`)}</p>}
-        {over && !waiting(h) && (
-          <>
-            <button className="btn" disabled={s.busy} onClick={async () => {
-              if (!s.me) return s.connect()
-              if (await s.act(L('Moved on', 'Siguiente etapa'), 'Advance', [h.id])) reload()
-            }}>{L('Start the next stage', 'Pasar a la siguiente etapa')}</button>
-            <small>{L('Anyone can press it. It only costs the network fee.', 'Cualquiera puede pulsarlo. Solo cuesta la comisión de la red.')}</small>
-          </>
-        )}
+        <Advance h={h} s={s} done={reload} />
+        {h.status === 'refunding' && <p>{L('There weren\'t three projects, or nobody voted in a round. Everyone gets back their ticket and deposit, and sponsors their money.',
+          'No hubo tres proyectos, o nadie votó en una ronda. Todos recuperan su entrada y su garantía, y los patrocinadores su dinero.')}</p>}
         {(h.status === 'finished' || h.status === 'refunding') && mine.some((c) => c.due > 0) && <a className="btn" href="#/cats">{L('Claim my money', 'Cobrar mi dinero')}</a>}
 
         <dl>
@@ -291,7 +288,11 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           <div><dt>{L('Opened by', 'La abrió')}</dt><dd title={h.organizer}>{short(h.organizer)}</dd></div>
         </dl>
         {h.sponsors.length > 0 && <div className="sponsors"><h3>{L('Sponsors', 'Patrocinadores')}</h3>
-          {h.sponsors.map((x, i) => <p key={i}>{x.name}<b>{gnot(x.amount)}</b></p>)}</div>}
+          {h.sponsors.map((x, i) => <p key={i}>{x.name}<b>{gnot(x.amount)}</b>
+            {h.status === 'refunding' && (x.refunded ? <small>{L('Returned', 'Devuelto')}</small> : <button className="btn small" disabled={s.busy} onClick={async () => {
+              if (!s.me) return s.connect()
+              if (await s.act(L('Money returned', 'Dinero devuelto'), 'RefundSponsor', [h.id, i])) reload()
+            }}>{L('Return it', 'Devolver')}</button>)}</p>)}</div>}
         {h.status === 'building' && !over && <SponsorForm h={h} s={s} done={reload} />}
       </aside>
 
@@ -302,6 +303,28 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
       </section>
     </div>
   </>)
+}
+
+function Cost({ price, step, deposit }: { price: number; step: number; deposit: number }) {
+  const L = useL()
+  return <small>{L(`${gnot(price)} go to the pot and don't come back, with or without a project. ${gnot(deposit)} are a deposit that returns if you judge every round. Each cat costs ${gnot(step)} more than the last, so Adena will ask for a little extra and the contract returns what's left over. If the hackathon is cancelled, you get everything back.`,
+    `${gnot(price)} van al pozo y no vuelven, con o sin proyecto. ${gnot(deposit)} son una garantía que vuelve si juzgas en todas las rondas. Cada michi cuesta ${gnot(step)} más que el anterior, así que Adena pedirá un poco de más y el contrato devuelve lo que sobre. Si la hackatón se cancela, recuperas todo.`)}</small>
+}
+
+/** Shown wherever people wait for a stage that already ended. */
+function Advance({ h, s, done }: { h: Hack; s: Session; done: () => void }) {
+  const L = useL()
+  if (!stuck(h)) return null
+  return (
+    <div className="advance">
+      <button className="btn" disabled={s.busy} onClick={async () => {
+        if (!s.me) return s.connect()
+        await s.act(L('Next stage started', 'Empezó la siguiente etapa'), 'Advance', [h.id])
+        done()
+      }}>{h.status === 'building' ? L('Start the voting', 'Empezar la votación') : L('Count the votes', 'Contar los votos')}</button>
+      <small>{L('It\'s time, and anyone can press it. It only costs the network fee.', 'Ya es la hora y cualquiera puede pulsarlo. Solo cuesta la comisión de la red.')}</small>
+    </div>
+  )
 }
 
 function SponsorForm({ h, s, done }: { h: Hack; s: Session; done: () => void }) {
@@ -315,6 +338,7 @@ function SponsorForm({ h, s, done }: { h: Hack; s: Session; done: () => void }) 
         <Field name="name" label={L('Name to show', 'Nombre que se verá')} min={2} max={40} />
         <Field name="amount" label="GNOT" type="number" value="10" min={1} />
       </Form>
+      <small>{L('It only comes back if the hackathon is cancelled.', 'Solo se devuelve si la hackatón se cancela.')}</small>
     </details>
   )
 }
@@ -375,7 +399,7 @@ export function CatsPage({ s }: { s: Session }) {
 
 function MyCat({ c, h, s, reload }: { c: Cat; h: Hack; s: Session; reload: () => void }) {
   const L = useL(), stage = useStage(), title = useTitle()
-  const open = h.status === 'building' && Date.now() / 1000 < h.buildEnds
+  const open = h.status === 'building' && chain.now() < h.buildEnds
   return (
     <article className="mycat">
       <Michi dna={c.dna} crown={c.crown} sky />
@@ -384,7 +408,8 @@ function MyCat({ c, h, s, reload }: { c: Cat; h: Hack; s: Session; reload: () =>
         <p><a href={`#/hack/${h.id}`}>{title(h)}</a>, {stage(h).toLowerCase()}</p>
         {c.due > 0 && <button className="btn" disabled={s.busy} onClick={async () => (await s.act(L('Claimed', 'Cobrado'), 'Claim', [c.id])) && reload()}>{L(`Claim ${gnot(c.due)}`, `Cobrar ${gnot(c.due)}`)}</button>}
         {c.claimed && <p>{L('Already claimed.', 'Ya cobraste.')}</p>}
-        {h.status === 'judging' && (c.voted === h.ballot ? <p>{L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')}</p>
+        <Advance h={h} s={s} done={reload} />
+        {h.status === 'judging' && !stuck(h) && (c.voted === h.ballot ? <p>{L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')}</p>
           : <a className="btn" href="#/judge">{L('Judge now', 'Juzgar ahora')}</a>)}
         {open && <ProjectForm c={c} h={h} s={s} done={reload} />}
         {!c.lock && (
@@ -433,17 +458,19 @@ export function JudgePage({ s }: { s: Session }) {
   const { data, error, reload } = useLive(async () => {
     const cats = s.me ? await chain.getMyCats(s.me) : []
     const hacks = new Map((await Promise.all([...new Set(cats.map((c) => c.hack))].map(chain.getHack))).map((h) => [h.id, h]))
-    return cats.map((c) => ({ c, h: hacks.get(c.hack)! })).filter(({ c, h }) => h.status === 'judging' && c.voted !== h.ballot && Date.now() / 1000 < h.roundEnd)
+    const all = cats.map((c) => ({ c, h: hacks.get(c.hack)! }))
+    return { ballots: all.filter(({ c, h }) => h.status === 'judging' && c.voted !== h.ballot && !stuck(h)), late: [...hacks.values()].filter(stuck) }
   }, [s.me])
-  const now = data?.find(({ c }) => c.id === chosen) ?? data?.[0]
+  const now = data?.ballots.find(({ c }) => c.id === chosen) ?? data?.ballots[0]
   if (!now) return (
     <div className="wrap page"><h1>{L('Judge', 'Juzgar')}</h1>
       {!s.me ? <NeedWallet s={s} /> : !data ? <State error={error} />
+        : data.late.length > 0 ? data.late.map((h) => <div key={h.id} className="late"><h2><a href={`#/hack/${h.id}`}>{title(h)}</a></h2><Advance h={h} s={s} done={reload} /></div>)
         : <State>{L('Nothing to judge right now. Your cats can go back to sleep.', 'No hay nada que juzgar. Tus michis pueden volver a dormir.')}</State>}
     </div>
   )
   return (<>
-    {data!.length > 1 && <div className="wrap mine">{data!.map(({ c, h }) => (
+    {data!.ballots.length > 1 && <div className="wrap mine">{data!.ballots.map(({ c, h }) => (
       <button key={c.id} aria-pressed={c === now.c} onClick={() => choose(c.id)}><Michi dna={c.dna} />{title(h)}</button>))}</div>}
     <Ballot key={`${now.c.id}-${now.h.ballot}`} c={now.c} h={now.h} s={s} done={reload} />
   </>)
@@ -452,11 +479,12 @@ export function JudgePage({ s }: { s: Session }) {
 /** What a judge has written so far. Kept in the browser, so a reload loses nothing. */
 type Page = { yes: number; no: number; text: string }
 type Draft = { pages: Record<number, Page>; picks: number[] } // a pick of -1 is an empty place
+const takeFocus = (el: HTMLElement | null) => el?.focus({ preventScroll: true })
 const blank: Page = { yes: 0, no: 0, text: '' }
 const FULL = 63
 
 function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => void }) {
-  const L = useL(), title = useTitle(), boxes = useBoxes(), key = `michi:${chain.CHAIN}:${c.id}:${h.ballot}`
+  const L = useL(), title = useTitle(), boxes = useBoxes(), key = `michi:${chain.REALM}:${h.buildEnds}:${c.id}:${h.ballot}`
   const { data, error } = useLive(() => chain.getAssignment(c.id), [c.id, h.ballot], 1e9)
   const { at, go, step } = useChannels(data?.length ?? 0)
   const [open, setOpen] = useState(false)
@@ -466,7 +494,7 @@ function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => vo
   if (data.length === 0) return <div className="wrap page"><State>{L('Your project is in a runoff, so this one is up to the others.', 'Tu proyecto está en un desempate, así que esta vez votan los demás.')}</State></div>
 
   const p = data[at], page = draft.pages[p.id] ?? blank, soon = waiting(h), runoff = h.tie > 0
-  const want = Math.min(3, data.length), picks = draft.picks.slice(0, want)
+  const want = Math.min(3, data.length), picks = draft.picks.slice(0, want).map((x) => (data.some((q) => q.id === x) ? x : -1))
   const nth = [L('1st', '1.º'), L('2nd', '2.º'), L('3rd', '3.º')]
   const full = (x: Project) => { const g = draft.pages[x.id]; return !!g && (g.yes | g.no) === FULL }
   const short_ = (x: Project) => { const n = draft.pages[x.id]?.text.trim().length ?? 0; return n > 0 && n < 10 }
@@ -500,14 +528,14 @@ function Ballot({ c, h, s, done }: { c: Cat; h: Hack; s: Session; done: () => vo
         <button className="pad" onClick={() => setOpen(true)} aria-expanded={open}><img src="./tv/notes.webp" alt="" draggable={false} />
           <span>{full(p) && !runoff ? L('Review', 'Revisar') : L('Evaluate', 'Evaluar')}</span></button>
         {open && (
-          <div className="notebook" role="dialog" aria-label={L(`Notebook for ${p.title}`, `Libreta de ${p.title}`)}>
+          <div className="notebook" role="dialog" tabIndex={-1} ref={takeFocus} onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('.pad')?.focus()) } }} aria-label={L(`Notebook for ${p.title}`, `Libreta de ${p.title}`)}>
             <button className="shut" onClick={() => setOpen(false)} aria-label={L('Close the notebook', 'Cerrar la libreta')}>×</button>
             <h2>{p.title}</h2>
             {!runoff && <><ul>{boxes.map((b, i) => (
               <li key={b}><span>{b}</span>
                 <button className="yes" aria-pressed={!!(page.yes & (1 << i))} onClick={() => tick(i, true)} aria-label={L(`Yes: ${b}`, `Sí: ${b}`)}><svg viewBox="0 0 24 24"><path d="M4 13c2 2 4 4 5 7C11 13 15 7 21 3" /></svg></button>
                 <button className="no" aria-pressed={!!(page.no & (1 << i))} onClick={() => tick(i, false)} aria-label={L(`No: ${b}`, `No: ${b}`)}><svg viewBox="0 0 24 24"><path d="M5 4c4 5 9 10 14 16M19 4C14 9 9 14 5 20" /></svg></button></li>))}</ul>
-              <textarea maxLength={280} rows={2} value={page.text} onChange={(e) => { const text = e.target.value.replace(/\s*\n\s*/g, ' '); write(() => ({ text })) }}
+              <textarea maxLength={280} rows={2} value={page.text} onChange={(e) => { const text = e.target.value.replace(/[\s\p{Cc}]+/gu, ' '); write(() => ({ text })) }}
                 aria-label={L('Advice for its author (optional)', 'Consejo para quien lo hizo (opcional)')} placeholder={L('Advice for its author (optional)', 'Consejo para quien lo hizo (opcional)')} />
               {short_(p) && <small>{L('Write at least 10 characters, or leave it empty.', 'Escribe al menos 10 caracteres o déjalo vacío.')}</small>}</>}
             <p>{L('My favorites', 'Mis favoritos')}</p>
@@ -549,8 +577,8 @@ function Schedule({ h }: { h: Pick<Hack, 'starts' | 'buildEnds' | 'slot' | 'proj
         {Array.from({ length: rounds }, (_, i) => <li key={i}><b>{i === rounds - 1 ? L('Vote in the final', 'Votación de la final') : L(`Vote in round ${i + 1}`, `Votación de la ronda ${i + 1}`)}</b>
           <When at={h.buildEnds + i * h.slot} to={h.buildEnds + (i + 0.5) * h.slot} /></li>)}
       </ol>
-      <small>{L(`Each vote is open for ${hours(h.slot / 2)}h, and ties are voted again right after. Miss a round and your deposit goes to the pot; runoffs don't count. With more than 10 projects there is one more round, and with 110 or more, two.`,
-        `Cada votación dura ${hours(h.slot / 2)} h y los empates se vuelven a votar enseguida. Si faltas a una ronda, tu garantía va al pozo; los desempates no cuentan. Con más de 10 proyectos hay una ronda más; desde 110, dos.`)}</small>
+      <small>{L(`Each vote is open for ${hours(h.slot / 2)}h, and ties are voted again right after. If a stage starts very late, the vote opens later but lasts the same. Miss a round and your deposit goes to the pot; runoffs don't count. With more than 10 projects there is one more round, and with 110 or more, two.`,
+        `Cada votación dura ${hours(h.slot / 2)} h y los empates se vuelven a votar enseguida. Si una etapa empieza muy tarde, la votación se corre pero dura lo mismo. Si faltas a una ronda, tu garantía va al pozo; los desempates no cuentan. Con más de 10 proyectos hay una ronda más; desde 110, dos.`)}</small>
     </div>
   )
 }
@@ -579,7 +607,7 @@ function Form({ children, button, onSend, s }: { children: ReactNode; button: st
     <form onSubmit={(e: FormEvent<HTMLFormElement>) => {
       e.preventDefault()
       if (!s.me) return s.connect()
-      const f = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).replace(/\s*\n\s*/g, ' ').trim()]))
+      const f = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).replace(/[\s\p{Cc}]+/gu, ' ').trim()]))
       onSend(f)
     }}>{children}<button className="btn" disabled={s.busy}>{button}</button></form>
   )

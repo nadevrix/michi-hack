@@ -25,7 +25,7 @@ function previewCalendar(): Edition[] {
   })
 }
 
-export type Sponsor = { name: string; amount: number }
+export type Sponsor = { name: string; amount: number; refunded: boolean }
 export type Hack = {
   id: number; title: string; about: string; organizer: string
   status: 'building' | 'judging' | 'finished' | 'refunding'
@@ -43,7 +43,7 @@ export type Edition = {
 export type Project = {
   id: number; cat: number; dna: string; title: string; about: string
   video: string; code: string // a YouTube id and "owner/name" on GitHub, never links
-  banned: string // why the house took it out before the voting
+  hidden: boolean // the house covered its text; the video can still be watched
   out: number; score: number; prize: number; champion: boolean
 }
 export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
@@ -76,30 +76,55 @@ async function json<T>(expr: string): Promise<T> {
 }
 const count = async (expr: string) => Number((await evaluate(expr)).match(/\((\d+)/)?.[1] ?? 0)
 
-async function pages<T>(total: number, page: (offset: number) => Promise<T[]>) {
-  const offsets = Array.from({ length: Math.ceil(total / 100) }, (_, i) => i * 100)
-  return (await Promise.all(offsets.map(page))).flat()
+// Small pages: long texts are expensive for the node to write out.
+async function pages<T>(total: number, page: (offset: number, limit: number) => Promise<T[]>, limit = 25) {
+  const offsets = Array.from({ length: Math.ceil(total / limit) }, (_, i) => i * limit)
+  return (await Promise.all(offsets.map((o) => page(o, limit)))).flat()
 }
 
-export const getHack = (id: number) => json<Hack>(`GetHack(${id})`)
+/** The chain's clock, in seconds: the visitor's may be minutes off, and stages depend on it. */
+let skew = 0
+export const now = () => Date.now() / 1000 + skew
+
+export const getHack = async (id: number) => {
+  const h = await json<Hack>(`GetHack(${id})`)
+  const off = h.now - Date.now() / 1000
+  skew = Math.abs(off) > 20 ? off : 0 // blocks are always a few seconds behind
+  return h
+}
+const done = new Map<number, Hack>() // finished ones never change, so they are asked for once
 export const getHacks = async () => {
   if (PREVIEW) return []
+  // a month brings about 35 editions, and the monthly one must still be in the list
   const n = await count('HackCount()')
-  const ids = Array.from({ length: Math.min(n, 30) }, (_, i) => n - 1 - i)
+  const ids = Array.from({ length: Math.min(n, 80) }, (_, i) => n - 1 - i)
   // one that can't be read must not take the others down
-  const all = await Promise.allSettled(ids.map(getHack))
+  const all = await Promise.allSettled(ids.map(async (id) => {
+    const h = done.get(id) ?? await getHack(id)
+    if (h.status === 'finished') done.set(id, h)
+    return h
+  }))
   if (n > 0 && all.every((x) => x.status === 'rejected')) throw new Error('The network did not answer')
   return all.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []))
 }
 export const getCalendar = async () => (PREVIEW ? previewCalendar() : json<Edition[]>('GetCalendar()'))
-export const getProjects = async (h: Hack) => pages(h.projects, (o) => json<Project[]>(`GetProjects(${h.id},${o},100)`))
+export const getProjects = async (h: Hack) => pages(h.projects, (o, n) => json<Project[]>(`GetProjects(${h.id},${o},${n})`))
 export const getProject = (h: number, p: number) => json<Project>(`GetProject(${h},${p})`)
-export const getFeedback = (h: number, p: number) => json<Note[]>(`GetFeedback(${h},${p},0,100)`)
+export async function getFeedback(h: number, p: number) {
+  const all: Note[] = []
+  let from = ''
+  do {
+    const page = await json<{ notes: Note[]; next: string }>(`GetFeedback(${h},${p},"${from}")`)
+    all.push(...page.notes)
+    from = page.next
+  } while (from)
+  return all
+}
 export const getAssignment = (cat: number) => json<Project[]>(`GetAssignment(${cat})`)
-export const getCats = (h: Hack) => pages(h.cats, (o) => json<Cat[]>(`GetCats(${h.id},${o},100)`))
+export const getCats = (h: Hack) => pages(h.cats, (o, n) => json<Cat[]>(`GetCats(${h.id},${o},${n})`), 100)
 export const getMyCats = async (owner: string) => {
   if (!/^g1[a-z0-9]{38}$/.test(owner)) return []
-  return pages(await count('CatCount()'), (o) => json<Cat[]>(`CatsOf(address("${owner}"),${o},100)`))
+  return pages(await count('CatCount()'), (o, n) => json<Cat[]>(`CatsOf(address("${owner}"),${o},${n})`), 100)
 }
 
 // The contract reads traits from dna in this order; see readTraits in art.gno.
@@ -118,6 +143,7 @@ type Adena = {
   AddNetwork(n: { chainId: string; chainName: string; rpcUrl: string }): Promise<Reply>
   SwitchNetwork(id: string): Promise<Reply>
   DoContract(tx: unknown): Promise<Reply>
+  On?(event: 'changedAccount' | 'changedNetwork', run: () => void): boolean
 }
 const wallet = () => (window as unknown as { adena?: Adena }).adena
 export const hasWallet = () => !!wallet()
@@ -128,7 +154,8 @@ export async function connect(): Promise<string> {
   const w = wallet()
   if (!w) throw new Error('no-wallet')
   const ok = await w.AddEstablish('Michi Hack')
-  if (ok.status !== 'success' && ok.type !== 'ALREADY_CONNECTED') throw new Rejected(ok.message)
+  if (ok.type === 'CONNECTION_REJECTED') throw new Rejected(ok.message)
+  if (ok.status !== 'success' && ok.type !== 'ALREADY_CONNECTED') throw new Error(ok.message)
   let acc = await w.GetAccount()
   if (acc.data?.chainId !== CHAIN) {
     const sw = await w.SwitchNetwork(CHAIN)
@@ -139,7 +166,14 @@ export async function connect(): Promise<string> {
     acc = await w.GetAccount()
   }
   if (acc.status !== 'success') throw new Error(acc.message)
+  if (acc.data.chainId !== CHAIN) throw new Error('wrong-network')
   return acc.data.address
+}
+
+/** Runs when the person picks another account or network in Adena. */
+export const onWalletChange = (run: () => void) => {
+  wallet()?.On?.('changedAccount', run)
+  wallet()?.On?.('changedNetwork', run)
 }
 
 export async function call(caller: string, func: string, args: (string | number)[], send = 0): Promise<string> {
