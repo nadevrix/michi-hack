@@ -41,12 +41,38 @@ type format struct {
 	editions int
 	last     int   // id of the newest edition, -1 before the first
 	starts   int64 // when the newest edition starts
+	level    int64 // percent of the price, moved by how many people come
+}
+
+// The price follows the demand. A crowded edition makes the next one 10%
+// dearer and an empty one 10% cheaper, between half and double the price the
+// house set. Inside an edition it only goes up, cat by cat.
+const (
+	crowded  = 20 // cats
+	empty    = 6
+	minLevel = 50 // percent
+	maxLevel = 200
+)
+
+// terms returns the price of the edition people can enter now and the level
+// that led to it.
+func (f *format) terms() (price, level int64) {
+	level = f.level
+	if f.last >= 0 {
+		switch n := mustHack(f.last).cats.Size(); {
+		case n >= crowded && level < maxLevel:
+			level += 10
+		case n < empty && level > minLevel:
+			level -= 10
+		}
+	}
+	return f.price * level / 100, level
 }
 
 var formats = []*format{
-	{name: "Daily", about: "The ship crashed on the litter box planet and takes off tonight. Any project, with any technology.", slot: 2 * hour, price: 1_000_000, step: 100_000, deposit: 1_000_000, last: -1},
-	{name: "Weekly", about: "The yarn planet got tangled in our ship. A week to get out with a project that runs on Gno.land.", slot: 4 * hour, price: 2_000_000, step: 100_000, deposit: 2_000_000, last: -1},
-	{name: "Monthly", about: "We landed on the kibble planet and nobody fits through the door anymore. A month for a big project, with any technology.", slot: day, price: 5_000_000, step: 200_000, deposit: 5_000_000, last: -1},
+	{name: "Daily", about: "The ship crashed on the litter box planet and takes off tonight. Any project, with any technology.", slot: 2 * hour, price: 1_000_000, step: 100_000, deposit: 1_000_000, last: -1, level: 100},
+	{name: "Weekly", about: "The yarn planet got tangled in our ship. A week to get out with a project that runs on Gno.land.", slot: 4 * hour, price: 2_000_000, step: 100_000, deposit: 2_000_000, last: -1, level: 100},
+	{name: "Monthly", about: "We landed on the kibble planet and nobody fits through the door anymore. A month for a big project, with any technology.", slot: day, price: 5_000_000, step: 200_000, deposit: 5_000_000, last: -1, level: 100},
 }
 
 func mustFormat(kind int) *format {
@@ -95,6 +121,8 @@ func openEdition(cur realm, kind int) int {
 	if f.starts == starts {
 		panic("this edition is already open")
 	}
+	price, level := f.terms()
+	f.level = level
 	f.editions++
 	f.starts = starts
 	f.last = newHack(&hack{
@@ -102,7 +130,7 @@ func openEdition(cur realm, kind int) int {
 		title:     f.name + " #" + strconv.Itoa(f.editions),
 		about:     f.about,
 		organizer: cur.Previous().Address(),
-		price:     f.price,
+		price:     price,
 		step:      f.step,
 		deposit:   f.deposit,
 		starts:    starts,
@@ -141,7 +169,7 @@ func SetTerms(cur realm, kind int, about string, price, step, deposit int64) {
 	mustAdmin(cur)
 	f := mustFormat(kind)
 	mustTerms(about, price, step, deposit)
-	f.about, f.price, f.step, f.deposit = about, price, step, deposit
+	f.about, f.price, f.step, f.deposit, f.level = about, price, step, deposit, 100
 }
 
 func mustTerms(about string, price, step, deposit int64) {
@@ -159,11 +187,13 @@ func GetCalendar() string {
 		for kind, f := range formats {
 			starts, buildEnds, ends := upcoming(kind, now)
 			id := -1
+			price, _ := f.terms()
 			if f.starts == starts {
 				id = f.last
+				price = mustHack(id).price
 			}
 			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + kit.Quote(f.about) +
-				`,"price":` + i64(f.price) + `,"step":` + i64(f.step) + `,"deposit":` + i64(f.deposit) +
+				`,"price":` + i64(price) + `,"step":` + i64(f.step) + `,"deposit":` + i64(f.deposit) +
 				`,"starts":` + i64(starts) + `,"buildEnds":` + i64(buildEnds) + `,"ends":` + i64(ends) +
 				`,"slot":` + i64(f.slot) + `}`)
 		}

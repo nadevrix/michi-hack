@@ -2,13 +2,17 @@
 import * as practice from './practice'
 
 const env = import.meta.env
-/** A published site without a contract yet: everything runs in practice mode, in the browser, and no network is touched. */
-export const PREVIEW = env.PROD && !env.VITE_REALM
+/** Practice mode: everything runs in the browser and no network is touched. It is all a site without a contract has, and ?practice asks for it anywhere. */
+export const LIVE = !env.PROD || !!env.VITE_REALM
+export const PREVIEW = !LIVE || new URLSearchParams(location.search).has('practice')
 // The local chain is only a default while developing. A visitor's own computer is never queried.
 const local = (url: string) => (env.PROD ? '' : url)
 export const RPC: string = env.VITE_RPC ?? local('http://127.0.0.1:26657')
 export const CHAIN: string = env.VITE_CHAIN ?? local('dev')
 export const REALM: string = env.VITE_REALM ?? local('gno.land/r/michihack/michihack')
+/** The second-hand shop, published next to the contract. Empty while it isn't. */
+export const SHOP: string = env.VITE_SHOP ?? local(REALM.replace(/michihack$/, 'michishop'))
+export const hasShop = PREVIEW || !!SHOP
 export const EXPLORER: string = env.VITE_GNOWEB ?? local('http://127.0.0.1:8888')
 
 // The same dates as upcoming() in calendar.gno.
@@ -56,14 +60,14 @@ export type Cat = {
 }
 export type Note = { round: number; seat: number; marks: number; text: string }
 
-async function evaluate(expr: string): Promise<string> {
+async function evaluate(expr: string, realm = REALM): Promise<string> {
   if (!RPC || !REALM) throw new Error('The contract is not published yet')
   const res = await fetch(RPC, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       jsonrpc: '2.0', id: 1, method: 'abci_query',
-      params: { path: 'vm/qeval', data: btoa(`${REALM}.${expr}`), height: '0', prove: false },
+      params: { path: 'vm/qeval', data: btoa(`${realm}.${expr}`), height: '0', prove: false },
     }),
   })
   const base = (await res.json()).result?.response?.ResponseBase
@@ -72,8 +76,8 @@ async function evaluate(expr: string): Promise<string> {
 }
 
 // Results look like ("..." string): a Go string that holds JSON.
-async function json<T>(expr: string): Promise<T> {
-  const out = await evaluate(expr)
+async function json<T>(expr: string, realm = REALM): Promise<T> {
+  const out = await evaluate(expr, realm)
   return JSON.parse(JSON.parse(out.slice(1, out.lastIndexOf(' string)'))))
 }
 const count = async (expr: string) => Number((await evaluate(expr)).match(/\((\d+)/)?.[1] ?? 0)
@@ -139,6 +143,30 @@ export function traitsOf(dna: string): Traits {
   return { fur: pick(8), eyes: 1 + pick(3), iris: pick(6), antennae: pick(4), horns: pick(4), tentacles: pick(4), sky: pick(4) }
 }
 
+// --- shop ---
+
+export type Offer = { cat: Cat; price: number; ends: number }
+export async function getOffers(): Promise<Offer[]> {
+  if (PREVIEW) { practice.getCalendar(previewCalendar()); return practice.getOffers() }
+  if (!SHOP) return []
+  const all: Offer[] = []
+  for (let from = 0, i = 0; from >= 0 && i < 20; i++) {
+    const page = await json<{ offers: Offer[]; next: number }>(`GetOffers(${from},100)`, SHOP)
+    all.push(...page.offers)
+    from = page.next
+  }
+  return all
+}
+export const getCat = async (id: number) => (PREVIEW ? practice.getCat(id) : json<Cat>(`GetCat(${id})`))
+/** The cat a wallet chose to be seen as, if it still owns it. */
+export async function getSkin(owner: string): Promise<Cat | undefined> {
+  if (PREVIEW) return practice.getSkin(owner)
+  if (!SHOP) return
+  const id = Number((await evaluate(`SkinOf(${JSON.stringify(owner)})`, SHOP)).match(/\((-?\d+)/)?.[1] ?? -1)
+  return id < 0 ? undefined : getCat(id)
+}
+let shopAddress: Promise<string> | undefined
+
 // --- wallet ---
 
 type Reply = { code: number; status: string; type: string; message: string; data: any }
@@ -184,8 +212,15 @@ export const onWalletChange = (run: () => void) => {
 
 export async function call(caller: string, func: string, args: (string | number)[], send = 0): Promise<string> {
   if (PREVIEW) { practice.call(func, func === 'Sponsor' ? [...args.map(String), String(send)] : args.map(String)); return '' }
+  const message = (pkg_path: string, name: string, list: (string | number)[], coins = 0) =>
+    ({ type: '/vm.m_call', value: { caller, send: coins ? `${coins}ugnot` : '', pkg_path, func: name, args: list.map(String) } })
+  const messages = [message(['Sell', 'Cancel', 'Buy', 'Wear'].includes(func) ? SHOP : REALM, func, args, send)]
+  if (func === 'Sell') { // permission and offer travel together: both or none
+    shopAddress ??= evaluate('Address()', SHOP).then((out) => out.match(/g1[a-z0-9]{38}/)![0])
+    messages.unshift(message(REALM, 'Approve', [await shopAddress, args[0]]))
+  }
   const r = await wallet()!.DoContract({
-    messages: [{ type: '/vm.m_call', value: { caller, send: send ? `${send}ugnot` : '', pkg_path: REALM, func, args: args.map(String) } }],
+    messages,
     networkInfo: { chainId: CHAIN, rpcUrl: RPC },
   })
   if (r.status === 'success') return r.data?.hash ?? ''

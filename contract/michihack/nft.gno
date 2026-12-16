@@ -82,3 +82,24 @@ func SetApprovalForAll(cur realm, operator address, approved bool) {
 	noCoins(cur)
 	must(ledger.SetApprovalForAll(cur.Previous().Address(), operator, approved))
 }
+
+// GetApproved returns the address allowed to move this one cat, or nothing.
+func GetApproved(catID int) address {
+	mustCat(catID)
+	to, err := ledger.ReadToken().GetApproved(tokenID(catID))
+	if err != nil {
+		return ""
+	}
+	return to
+}
+
+func IsApprovedForAll(owner, operator address) bool {
+	return ledger.ReadToken().IsApprovedForAll(owner, operator)
+}
+
+// CanMove tells whether an address could hand this cat over, lock aside. Shops
+// use it to list only what they can deliver.
+func CanMove(spender address, catID int) bool {
+	owner := ownerOf(catID)
+	return spender == owner || GetApproved(catID) == spender || IsApprovedForAll(owner, spender)
+}

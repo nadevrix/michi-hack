@@ -67,6 +67,7 @@ export function Home() {
           <a className="btn light" href="#hackathons" onClick={(e) => { e.preventDefault(); document.getElementById('hackathons')?.scrollIntoView({ behavior: 'smooth' }) }}>
             {L('Choose a planet', 'Elegir planeta')}
           </a>
+          {!chain.PREVIEW && <a className="btn ghost try" href="?practice#/">{L('Try it free, no wallet', 'Probar gratis, sin billetera')}</a>}
         </div>
         <div className="crowd" aria-hidden="true">
           <Michi className="c1" dna={pose(2, 1, 0, 0, 0, 1)} />
@@ -346,10 +347,11 @@ export function ProjectPage({ hack, id }: { hack: number; id: number }) {
   const L = useL(), title = useTitle(), boxes = useBoxes()
   const { data, error } = useLive(async () => {
     const [h, p, notes] = await Promise.all([chain.getHack(hack), chain.getProject(hack, id), chain.getFeedback(hack, id)])
-    return { h, p, notes }
+    const skin = await chain.getCat(p.cat).then((c) => chain.getSkin(c.owner)).catch(() => undefined)
+    return { h, p, notes, skin }
   }, [hack, id])
   if (!data) return <div className="wrap page"><State error={error} /></div>
-  const { h, p, notes } = data
+  const { h, p, notes, skin } = data
   const said = notes.filter((n) => n.text)
   return (<>
     <section className={`show solo ${worlds[h.kind] ?? 'ship'}`}>
@@ -367,7 +369,8 @@ export function ProjectPage({ hack, id }: { hack: number; id: number }) {
         </>}
       </div>
       <aside className="portrait"><Michi dna={p.dna} crown={p.champion ? chain.crownOf(h.kind) : 0} sky />
-        <p>{L(`Entered by cat #${p.cat}`, `Lo presentó el michi #${p.cat}`)}</p></aside>
+        <p>{L(`Entered by cat #${p.cat}`, `Lo presentó el michi #${p.cat}`)}</p>
+        {skin && skin.id !== p.cat && <div className="skin"><Michi dna={skin.dna} crown={skin.crown} sky /><p>{L('What its owner wears', 'Así se viste su dueño')}</p></div>}</aside>
     </div>
   </>)
 }
@@ -380,7 +383,8 @@ export function CatsPage({ s }: { s: Session }) {
     const cats = s.me ? await chain.getMyCats(s.me) : []
     const ids = [...new Set(cats.map((c) => c.hack))]
     const hacks = new Map((await Promise.all(ids.map(chain.getHack))).map((h) => [h.id, h]))
-    return { cats, hacks }
+    const [offers, skin] = s.me ? await Promise.all([chain.getOffers(), chain.getSkin(s.me)]).catch(() => [[], undefined] as const) : [[], undefined] as const
+    return { cats, hacks, offers, skin }
   }, [s.me])
   return (
     <div className="wrap page">
@@ -388,13 +392,14 @@ export function CatsPage({ s }: { s: Session }) {
       {!s.me ? <NeedWallet s={s} /> : !data ? <State error={error} /> : data.cats.length === 0 ? (
         <State>{L('No cats yet, only silence. ', 'Todavía no tienes michis, solo silencio. ')}<a href="#/">{L('Choose a planet and adopt one', 'Elige un planeta y adopta uno')}</a></State>
       ) : (
-        <div className="mycats">{data.cats.map((c) => <MyCat key={c.id} c={c} h={data.hacks.get(c.hack)!} s={s} reload={reload} />)}</div>
+        <div className="mycats">{data.cats.map((c) => <MyCat key={c.id} c={c} h={data.hacks.get(c.hack)!} s={s} reload={reload}
+          price={data.offers.find((o) => o.cat.id === c.id)?.price} worn={data.skin?.id === c.id} />)}</div>
       )}
     </div>
   )
 }
 
-function MyCat({ c, h, s, reload }: { c: Cat; h: Hack; s: Session; reload: () => void }) {
+function MyCat({ c, h, s, reload, price, worn }: { c: Cat; h: Hack; s: Session; reload: () => void; price?: number; worn: boolean }) {
   const L = useL(), stage = useStage(), title = useTitle(), kings = useKings()
   const open = h.status === 'building' && chain.now() < h.buildEnds
   return (
@@ -410,6 +415,14 @@ function MyCat({ c, h, s, reload }: { c: Cat; h: Hack; s: Session; reload: () =>
         {h.status === 'judging' && !stuck(h) && (c.voted === h.ballot ? <p>{L('This cat already voted in this round.', 'Este michi ya votó en esta ronda.')}</p>
           : <a className="btn" href="#/judge">{L('Judge now', 'Juzgar ahora')}</a>)}
         {open && <ProjectForm c={c} h={h} s={s} done={reload} />}
+        {chain.hasShop && <button className="btn ghost" disabled={s.busy} onClick={async () => (await s.act(worn ? L('Back to being yourself', 'Vuelves a ser tú') : L('Looking good', 'Qué guapura'), 'Wear', [worn ? -1 : c.id])) && reload()}>
+          {worn ? L('Take it off', 'Dejar de usarlo') : L('Wear this cat', 'Usar este michi')}</button>}
+        {price ? <div className="onsale"><p>{L(`On sale for ${gnot(price)}. It stays with you until somebody pays.`, `En venta por ${gnot(price)}. Sigue contigo hasta que alguien lo pague.`)}</p>
+          <button className="btn ghost small" disabled={s.busy} onClick={async () => (await s.act(L('Off the shelf', 'Ya no está en venta'), 'Cancel', [c.id])) && reload()}>{L('Stop selling', 'Quitar de la venta')}</button></div>
+          : chain.hasShop && !c.lock && <details><summary>{L('Sell this cat', 'Vender este michi')}</summary>
+            <Form s={s} button={L('Put it on sale', 'Poner en venta')} onSend={async (f) => (await s.act(L('It is in the shop window', 'Ya está en la vitrina'), 'Sell', [c.id, Math.round(Number(f.price) * 1e6)])) && reload()}>
+              <Field name="price" label={L('Price in GNOT', 'Precio en GNOT')} type="number" min={0.01} max={1e6} step="0.01" placeholder="2" />
+            </Form></details>}
         {!c.lock && (
           <details><summary>{L('Send this cat to someone', 'Enviar este michi a alguien')}</summary>
             <Form s={s} button={L('Send cat', 'Enviar michi')} onSend={async (f) => (await s.act(L('Cat sent', 'Michi enviado'), 'TransferFrom', [c.owner, f.to, c.id])) && reload()}>

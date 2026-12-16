@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { gnot } from './chain'
+import { gnot, LIVE } from './chain'
 import * as practice from './practice'
 import { useL } from './ui'
 
@@ -21,6 +21,7 @@ export function Practice({ start }: { start?: () => void }) {
       {room && <button className="btn" onClick={() => { location.hash = practice.skip() }}>{room.status === 'building' ? L('Skip to the voting', 'Adelantar a la votación') : practice.pendingVote(room) ? L('Count without my vote', 'Contar sin mi voto') : L('Skip to the count', 'Adelantar al conteo')}</button>}
       <button className="btn ghost" onClick={practice.reset}>{L('Start over', 'Empezar de cero')}</button>
       </>}
+      {LIVE && <a href="./#/">{L('Leave practice', 'Salir de la práctica')}</a>}
     </aside>
   )
 }

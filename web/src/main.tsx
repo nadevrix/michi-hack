@@ -8,6 +8,7 @@ import * as chain from './chain'
 import { Laser } from './Laser'
 import { Practice } from './Practice'
 import { CatsPage, HackPage, Home, JudgePage, PlanetPage, ProjectPage, type Session } from './pages'
+import { ShopPage } from './Shop'
 import { LangContext, Logo, Michi, pose, useL, useProblem, type Lang } from './ui'
 
 function useRoute() {
@@ -60,6 +61,9 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
     return () => clearTimeout(t)
   }, [])
   const links: [string, string][] = [['', L('Hackathons', 'Hackatones')], ['judge', L('Judge', 'Juzgar')], ['cats', L('My cats', 'Mis michis')]]
+  if (chain.hasShop) links.push(['shop', L('Shop', 'Tienda')])
+  const [skin, setSkin] = useState<chain.Cat>()
+  useEffect(() => { if (me) chain.getSkin(me).then(setSkin, () => setSkin(undefined)); else setSkin(undefined) }, [me, busy, page])
   const home = !page
   return (
     <div className={`body ${home ? 'home' : ''}`}>
@@ -67,12 +71,12 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         <a className="brand" href="#/"><Logo />Michi Hack</a>
         <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
-        <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{me ? (chain.PREVIEW ? L('Practicing', 'Practicando') : chain.short(me)) : chain.PREVIEW ? L('Practice', 'Practicar') : L('Connect', 'Conectar')}</button>
+        <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{skin && <Michi dna={skin.dna} crown={skin.crown} />}{me ? (chain.PREVIEW ? L('Practicing', 'Practicando') : chain.short(me)) : chain.PREVIEW ? L('Practice', 'Practicar') : L('Connect', 'Conectar')}</button>
       </div></header>
 
       <main>
         {page === 'hack' && b ? <ProjectPage hack={Number(a)} id={Number(b)} /> : page === 'hack' ? <HackPage id={Number(a)} s={s} />
-          : page === 'planet' ? <PlanetPage kind={Number(a)} s={s} /> : page === 'judge' ? <JudgePage s={s} /> : page === 'cats' ? <CatsPage s={s} /> : <Home />}
+          : page === 'planet' ? <PlanetPage kind={Number(a)} s={s} /> : page === 'judge' ? <JudgePage s={s} /> : page === 'cats' ? <CatsPage s={s} /> : page === 'shop' && chain.hasShop ? <ShopPage s={s} /> : <Home />}
       </main>
 
       <Laser />

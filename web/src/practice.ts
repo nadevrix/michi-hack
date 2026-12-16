@@ -2,10 +2,10 @@
 // a contract. Pretend money, invented rivals, the same rules and the same data
 // shapes as the contract, so every page works on it without knowing. Ties are
 // settled at once, without runoffs. Nothing here ever touches a network.
-import { crownOf, traitsOf, type Cat, type Edition, type Hack, type Note, type Project } from './chain'
+import { crownOf, traitsOf, type Cat, type Edition, type Hack, type Note, type Offer, type Project } from './chain'
 
 export const ME = 'g1practice00000000000000000000000000000'
-const KEY = 'michi:practice:2', GNOT = 1e6
+const KEY = 'michi:practice:3', GNOT = 1e6
 const LOOKS = 8 * 3 * 6 * 4 * 4 * 4 * 4
 
 type Kitty = Omit<Cat, 'due' | 'lock' | 'traits'>
@@ -13,7 +13,7 @@ type Room = Omit<Hack, 'cats' | 'projects' | 'alive' | 'now' | 'ballots'> & {
   cats: Kitty[]; projects: (Project & { taste: number; points: number; seen: number })[]
   alive: number[]; mine: Record<number, number[]>; notes: (Note & { project: number })[]; voted: number
 }
-type World = { skip: number; balance: number; rooms: Room[]; nextCat: number }
+type World = { skip: number; balance: number; rooms: Room[]; nextCat: number; offers: { cat: number; price: number; seller: string }[]; skin: number }
 
 const ideas: [string, string, string][] = [
   ['Litterbox', 'A sandbox that replays any failed transaction and shows the exact line that broke.', 'aqz-KE-bpKQ'],
@@ -39,7 +39,7 @@ const fail = (why: string): never => { throw new Error(why) }
 function load(): World {
   if (world) return world
   try { world = JSON.parse(localStorage.getItem(KEY)!) ?? undefined } catch { /* private window or old data */ }
-  return (world ??= { skip: 0, balance: 100 * GNOT, rooms: [], nextCat: 0 })
+  return (world ??= { skip: 0, balance: 100 * GNOT, rooms: [], nextCat: 0, offers: [], skin: -1 })
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(world)) } catch { /* it lasts until the page closes */ }
@@ -168,9 +168,34 @@ export function skip() {
   advance(r)
   if (r.status === 'judging') to(r.roundStart)
   settle()
+  sellMine()
   save()
   return r.status === 'judging' ? '#/judge' : `#/hack/${r.id}`
 }
+
+/** Plays yesterday's hackathon at once, so the shop opens with some cats. */
+function stock(today: Edition) {
+  const r = open({ ...today, starts: today.starts - 864e2, buildEnds: today.buildEnds - 864e2 })
+  for (r.buildEnds = Math.min(r.buildEnds, now()); r.status === 'building' || r.status === 'judging'; r.roundEnd = 0) advance(r)
+  for (const c of r.cats) c.claimed = true
+  const pick = [r.cats.find((c) => c.crown)!, ...shuffled(r.cats.filter((c) => !c.crown)).slice(0, 5)]
+  load().offers = pick.map((c, i) => ({ cat: c.id, price: i ? (4 + dice(22)) * 1e5 : 25 * GNOT, seller: c.owner }))
+}
+/** Somebody always likes a cheap cat. */
+function sellMine() {
+  const w = load()
+  w.offers = w.offers.filter((o) => {
+    const c = find(o.cat)
+    if (o.seller !== ME || o.price > (c.crown ? 40 : 5) * GNOT) return true
+    c.owner = 'g1rival0'
+    w.balance += o.price
+    return false
+  })
+}
+const find = (id: number) => load().rooms.flatMap((r) => r.cats).find((c) => c.id === id) ?? fail('cat not found')
+export const getCat = (id: number) => catView(load().rooms.find((r) => r.cats.some((c) => c.id === id))!, find(id))
+export const getOffers = (): Offer[] => load().offers.map((o) => ({ cat: getCat(o.cat), price: o.price, ends: now() + 30 * 864e2 }))
+export const getSkin = (owner: string) => (owner === ME && load().skin >= 0 && find(load().skin).owner === ME ? getCat(load().skin) : undefined)
 
 // ---------------------------------------------------------------- what the contract answers
 
@@ -185,6 +210,7 @@ export function getHack(id: number): Hack {
 }
 export const getHacks = () => load().rooms.map((r) => getHack(r.id)).reverse()
 export function getCalendar(editions: Edition[]) {
+  if (!load().rooms.length) stock(editions[0])
   const fresh = editions.map((e) => ({ ...e, hack: (load().rooms.find((r) => r.kind === e.kind && r.starts === e.starts) ?? open(e)).id }))
   settle()
   return fresh
@@ -231,6 +257,15 @@ export function call(func: string, args: string[]) {
     const x = room(n[0]).sponsors[n[1]]
     w.balance += x.amount
     x.refunded = true
+  } else if (func === 'Sell') {
+    w.offers = [...w.offers.filter((o) => o.cat !== n[0]), { cat: own().c.id, price: n[1], seller: ME }]
+  } else if (func === 'Cancel') w.offers = w.offers.filter((o) => o.cat !== n[0])
+  else if (func === 'Wear') w.skin = n[0]
+  else if (func === 'Buy') {
+    const o = w.offers.find((x) => x.cat === n[0]) ?? fail('this cat is not on sale')
+    pay(o.price)
+    find(o.cat).owner = ME
+    w.offers = w.offers.filter((x) => x !== o)
   } else if (func === 'TransferFrom') {
     for (const r of w.rooms) for (const c of r.cats) if (c.id === n[2]) c.owner = args[1]
   }

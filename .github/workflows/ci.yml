@@ -25,9 +25,9 @@ jobs:
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
           echo "GNOROOT=$HOME/.gno/src" >> "$GITHUB_ENV"
       - name: Lint
-        run: cd contract && (cd michikit && gno lint .) && (cd michihack && gno lint .)
+        run: cd contract && (cd michikit && gno lint .) && (cd michihack && gno lint .) && (cd michishop && gno lint .)
       - name: Test
-        run: cd contract/michihack && gno test -v .
+        run: cd contract/michihack && gno test -v . && cd ../michishop && gno test -v .
 
   web:
     runs-on: ubuntu-latest

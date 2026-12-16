@@ -816,3 +816,30 @@ func TestChampionsBecomeKings(cur realm, t *testing.T) {
 		}
 	}
 }
+
+func TestPriceFollowsDemand(cur realm, t *testing.T) {
+	f := &format{price: 1_000_000, level: 100, last: open(cur)}
+	h := mustHack(f.last)
+	step := func(cats int) int64 {
+		h.cats = newTree()
+		for i := 0; i < cats; i++ {
+			h.cats.Set(pad(i), i)
+		}
+		price, level := f.terms()
+		f.level = level
+		return price
+	}
+	uassert.Equal(t, int64(1_000_000), step(empty))
+	uassert.Equal(t, int64(1_000_000), step(crowded-1))
+	uassert.Equal(t, int64(1_100_000), step(crowded))
+	uassert.Equal(t, int64(1_000_000), step(empty-1))
+	uassert.Equal(t, int64(900_000), step(0))
+	for i := 0; i < 30; i++ {
+		step(crowded)
+	}
+	uassert.Equal(t, int64(2_000_000), step(crowded), "never above double")
+	for i := 0; i < 30; i++ {
+		step(0)
+	}
+	uassert.Equal(t, int64(500_000), step(0), "never below half")
+}

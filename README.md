@@ -23,7 +23,7 @@ Open hackathons need somebody to fund the prize and a few judges to read hundred
 ## How it works
 
 1. **Pick a planet.** Three formats repeat forever on a fixed calendar. Whoever lands first opens the edition.
-2. **Buy a cat.** One per wallet in each hackathon, so nobody votes for their own project with a second cat. Each one costs a little more than the last. The price goes to the pot. A separate deposit comes back if you judge every round.
+2. **Buy a cat.** One per wallet in each hackathon, so nobody votes for their own project with a second cat. Each one costs a little more than the last, and the starting price follows the demand: 10% more after an edition with 20 cats or more, 10% less after one with fewer than 6, always between half and double. The price goes to the pot. A separate deposit comes back if you judge every round.
 3. **Submit a video.** YouTube, three minutes at most, plus a GitHub repository if you like. You can change it until entries close.
 4. **Judge.** Each cat gets nine random projects, never its own. It ticks six boxes for each and ranks the best three: 3, 2 and 1 points.
 5. **Survive.** The best tenth goes on, at least ten. Then a new draw, until ten or fewer are left.
@@ -41,6 +41,10 @@ With fewer than three projects, or a round where nobody votes, everybody gets th
 
 Rounds start every 2, 4 and 24 hours from the moment entries close, so there is room for two group rounds and the final: up to 10 projects need only the final, up to 109 one group round, more need two. No stage closes early, even if everyone has voted. New tickets go to the next edition from one hour before entries close.
 
+### The shop
+
+When a hackathon ends, the cat is a collectible. Its owner can wear it as a skin or sell it in the shop. The cat stays in the owner's wallet until somebody pays the exact price, and all of it goes to the seller. Skins are looks only: no cat votes more than another.
+
 ### Ties
 
 Projects clearly above the cut go on and those clearly below are out. Only the ones tied on the line play a runoff for the seats left, without voting themselves, with less time each round. The same decides first place. If the third runoff is still level, the order is: more first places, better last group round, earlier submission. There is always exactly one champion.
@@ -49,6 +53,7 @@ Projects clearly above the cut go on and those clearly below are out. Only the o
 
 ```
 contract/michihack   the realm: calendar, tickets, judging, payouts, NFT, gnoweb pages, tests
+contract/michishop   the shop: players sell their cats to each other, and wear one as a skin
 contract/michikit    a stateless library: cat drawings, the fair draw, text checks
 web                  the site (React). It reads the chain directly; there is no server
 scripts              local chain, sample data, publishing, keeper, simulation
@@ -96,9 +101,8 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 
 ## Next
 
-- **Skins:** enter a hackathon wearing any cat you already own.
 - **Rarer cats** in weekly and monthly hackathons.
-- **A market** for cats, as a separate realm. Cats are already GRC721 tokens with approvals, which is all a market needs: the cat stays with its owner until it sells.
+- **Offers** for cats that are not on sale.
 
 ## Credits
 

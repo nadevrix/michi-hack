@@ -10,14 +10,15 @@ import http.server, json, os
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contract")
 # The library goes first: the contract imports it. @ADDR@ becomes the signer.
-PACKAGES = [("michikit", "gno.land/p/@ADDR@/michikit/v1"), ("michihack", "gno.land/r/@ADDR@/michihack")]
+PACKAGES = [("michikit", "gno.land/p/@ADDR@/michikit/v1"), ("michihack", "gno.land/r/@ADDR@/michihack"),
+            ("michishop", "gno.land/r/@ADDR@/michishop")]
 
 
 def packages():
     out = []
     for name, path in PACKAGES:
         folder = os.path.join(SRC, name)
-        files = [{"name": n, "body": open(os.path.join(folder, n), encoding="utf-8").read().replace("gno.land/p/michihack/michikit/v1", PACKAGES[0][1])}
+        files = [{"name": n, "body": open(os.path.join(folder, n), encoding="utf-8").read().replace("gno.land/p/michihack/michikit/v1", PACKAGES[0][1]).replace("r/michihack/michihack", "r/@ADDR@/michihack")}
                  for n in os.listdir(folder) if n.endswith(".gno") and not n.endswith("_test.gno")]
         files.append({"name": "gnomod.toml", "body": f'module = "{path}"\ngno = "0.9"\n'})
         out.append({"name": name, "path": path, "files": sorted(files, key=lambda f: f["name"])})
@@ -32,6 +33,7 @@ label{display:block;margin:.3rem 0}code{word-break:break-all;background:#fff;pad
 <h1>Publicar el contrato</h1>
 <label><input type="radio" name="net" value="onyx-1" checked> Testnet (gratis, para probar)</label>
 <label><input type="radio" name="net" value="gnoland-1"> Mainnet (GNOT de verdad, para siempre)</label>
+<label><input type="checkbox" id="shop"> Publicar la tienda (cuando el contrato principal ya esté activo)</label>
 <p><button id="go">Publicar con Adena</button></p><div id="log">Listo para empezar.</div>
 <script>
 const PACKAGES = @PACKAGES@
@@ -67,11 +69,12 @@ document.getElementById('go').onclick = async (e) => {
     if (acc.data.chainId !== chainId) throw Error('Adena sigue en otra red: ' + acc.data.chainId)
     const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[1].path)
     const todo = []
-    for (const p of PACKAGES) if (await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)
+    const shop = document.getElementById('shop').checked
+    for (const p of PACKAGES) if ((p.name === 'michishop') === shop && await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)
     if (!todo.length) return log('Ya está publicado y activo en esta red:\\n' + path)
     log('Revisa y aprueba en Adena.\\n\\nSe publicará en:\\n' + path)
     const r = await w.DoContract({
-      messages: todo.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: p.name === 'michikit' ? '5000000ugnot' : '15000000ugnot',
+      messages: todo.map((p) => ({ type: '/vm.m_addpkg', value: { creator, send: '', max_deposit: p.name === 'michihack' ? '15000000ugnot' : '5000000ugnot',
         package: { name: p.name, path: mine(p.path), files: p.files.map((f) => ({ name: f.name, body: mine(f.body) })) } } })),
       networkInfo: { chainId, rpcUrl: net.rpcUrl },
     })
