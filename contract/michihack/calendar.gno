@@ -144,6 +144,10 @@ func openEdition(cur realm, kind int) int {
 // CreateHack lets the house run a special event, for example with a sponsor.
 // Amounts are in ugnot, buildEnds is a unix time and slot a length in seconds.
 func CreateHack(cur realm, title, about string, price, step, deposit, buildEnds, slot int64) int {
+	return createHack(cur, title, about, price, step, deposit, buildEnds, slot)
+}
+
+func createHack(cur realm, title, about string, price, step, deposit, buildEnds, slot int64) int {
 	mustAdmin(cur)
 	mustText("title", title, 3, 60)
 	mustTerms(about, price, step, deposit)
@@ -162,6 +166,14 @@ func CreateHack(cur realm, title, about string, price, step, deposit, buildEnds,
 		buildEnds: buildEnds,
 		slot:      slot,
 	})
+}
+
+// CreateKingsHack opens a hackathon only for champions. The ticket is free, so
+// sponsors put the prize, and the deposit comes back to whoever judges.
+func CreateKingsHack(cur realm, title, about string, deposit, buildEnds, slot int64) int {
+	id := createHack(cur, title, about, 0, 0, deposit, buildEnds, slot)
+	mustHack(id).kings = newTree()
+	return id
 }
 
 // SetTerms changes the theme and prices of the editions still to be opened.

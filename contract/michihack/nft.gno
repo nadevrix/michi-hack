@@ -38,6 +38,8 @@ func BalanceOf(owner address) int64 {
 func (c *cat) lockReason() string {
 	h := mustHack(c.hackID)
 	switch {
+	case h.status == building && h.kings != nil:
+		return "a seat among kings can't change hands"
 	case h.status == building && c.project >= 0:
 		return "this cat already entered a project"
 	case h.status == judging:

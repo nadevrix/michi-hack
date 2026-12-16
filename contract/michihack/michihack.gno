@@ -52,7 +52,30 @@ func Enter(cur realm, kind int, starts int64) int {
 // current price plus the judging deposit; anything extra comes back.
 func BuyCat(cur realm, hackID int) int {
 	sent := payment(cur)
-	return sell(cur, mustHack(hackID), sent)
+	h := mustHack(hackID)
+	if h.kings != nil {
+		panic("only kings can enter this one")
+	}
+	return sell(cur, h, sent)
+}
+
+// EnterWithKing is the door to the hackathons of champions. It takes a king
+// you own, which you keep, and each king opens it once: lending it to a friend
+// doesn't get them in too.
+func EnterWithKing(cur realm, hackID, kingID int) int {
+	sent := payment(cur)
+	h := mustHack(hackID)
+	if h.kings == nil {
+		panic("this one is open to everybody, buy a cat")
+	}
+	if king := mustOwnCat(cur, kingID); king.crown == 0 {
+		panic("this cat never won a hackathon")
+	}
+	if h.kings.Has(pad(kingID)) {
+		panic("this king already entered")
+	}
+	h.kings.Set(pad(kingID), true)
+	return sell(cur, h, sent)
 }
 
 func sell(cur realm, h *hack, sent int64) int {

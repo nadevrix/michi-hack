@@ -847,3 +847,69 @@ func TestPriceFollowsDemand(cur realm, t *testing.T) {
 	f.exact = false // the edition opened
 	uassert.Equal(t, int64(2_700_000), step(0))
 }
+
+func TestHackathonOfKings(cur realm, t *testing.T) {
+	ids := make([]int, 5)
+	first := open(cur)
+	for i := range ids {
+		ids[i] = buy(cur, first, i)
+	}
+	for i := 0; i < 4; i++ { // the last one never won anything
+		mustCat(ids[i]).crown = 1 + i%3
+	}
+	admin = house
+	testing.SetRealm(testing.NewUserRealm(user(1)))
+	uassert.AbortsWithMessage(t, cur, "only the house can do this", func() {
+		CreateKingsHack(cross(cur), "Not mine", "Only for the ones who won", gnotUnit, time.Now().Unix()+600, 600)
+	})
+	testing.SetRealm(testing.NewUserRealm(house))
+	h := CreateKingsHack(cross(cur), "Clash of kings", "Only for the ones who won", gnotUnit, time.Now().Unix()+600, 600)
+	x := mustHack(h)
+	pay(90 * gnotUnit)
+	Sponsor(cross(cur), h, "The house")
+
+	seats := make([]int, 4)
+	for i := range seats {
+		testing.SetRealm(testing.NewUserRealm(user(i)))
+		pay(gnotUnit)
+		seats[i] = EnterWithKing(cross(cur), h, ids[i])
+		testing.SetOriginSend(chain.Coins{})
+	}
+	uassert.Equal(t, 90*gnotUnit, x.pot, "kings enter for free")
+
+	testing.SetRealm(testing.NewUserRealm(user(4)))
+	testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, gnotUnit)})
+	uassert.AbortsWithMessage(t, cur, "only kings can enter this one", func() { BuyCat(cross(cur), h) })
+	uassert.AbortsWithMessage(t, cur, "this cat never won a hackathon", func() { EnterWithKing(cross(cur), h, ids[4]) })
+	uassert.AbortsWithMessage(t, cur, "this cat belongs to someone else", func() { EnterWithKing(cross(cur), h, ids[0]) })
+	uassert.AbortsWithMessage(t, cur, "this one is open to everybody, buy a cat", func() { EnterWithKing(cross(cur), first, ids[4]) })
+	testing.SetOriginSend(chain.Coins{})
+
+	// neither the seat nor a borrowed king lets a friend in
+	testing.SetRealm(testing.NewUserRealm(user(0)))
+	uassert.AbortsWithMessage(t, cur, "a seat among kings can't change hands", func() { TransferFrom(cross(cur), user(0), user(9), seats[0]) })
+	mustHack(first).owners.Remove(user(9).String())
+	TransferFrom(cross(cur), user(0), user(9), ids[0])
+	testing.SetRealm(testing.NewUserRealm(user(9)))
+	testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, gnotUnit)})
+	uassert.AbortsWithMessage(t, cur, "this king already entered", func() { EnterWithKing(cross(cur), h, ids[0]) })
+	testing.SetOriginSend(chain.Coins{})
+
+	for i, c := range seats {
+		enter(cur, c, i)
+	}
+	next(cur, h)
+	for i, c := range seats {
+		vote(cur, c, i)
+	}
+	endRound(cur, h)
+	for x.status == judging {
+		next(cur, h)
+	}
+	uassert.Equal(t, "finished", x.status.String())
+	paid := int64(0)
+	for _, c := range seats {
+		paid += Claim(cross(cur), c)
+	}
+	uassert.Equal(t, 94*gnotUnit, paid, "the prize and every deposit")
+}

@@ -28,7 +28,7 @@ func GetHack(id int) string {
 		`","price":` + i64(h.priceNow()) + `,"basePrice":` + i64(h.price) + `,"step":` + i64(h.step) +
 		`,"deposit":` + i64(h.deposit) + `,"feeBps":` + i64(h.feeBps) + `,"pot":` + i64(h.pot) +
 		`,"cats":` + itoa(h.cats.Size()) + `,"projects":` + itoa(h.projects.Size()) +
-		`,"kind":` + itoa(h.kind) + `,"starts":` + i64(h.starts) + `,"buildEnds":` + i64(h.buildEnds) + `,"slot":` + i64(h.slot) +
+		`,"kind":` + itoa(h.kind) + `,"kings":` + strconv.FormatBool(h.kings != nil) + `,"starts":` + i64(h.starts) + `,"buildEnds":` + i64(h.buildEnds) + `,"slot":` + i64(h.slot) +
 		`,"roundStart":` + i64(h.roundStart) + `,"roundEnd":` + i64(h.roundEnd) +
 		`,"tie":` + itoa(h.tie) + `,"seats":` + itoa(h.seats) + `,"ballot":` + itoa(h.ballot) +
 		`,"round":` + itoa(h.round) + `,"final":` + strconv.FormatBool(h.final) +
@@ -130,7 +130,7 @@ func (h *hack) projectJSON(p *project) string {
 func (c *cat) json() string {
 	h := mustHack(c.hackID)
 	t := kit.TraitsOf(c.dna)
-	return `{"id":` + itoa(c.id) + `,"hack":` + itoa(c.hackID) + `,"seat":` + itoa(c.seat) +
+	return `{"id":` + itoa(c.id) + `,"hack":` + itoa(c.hackID) + `,"kind":` + itoa(h.kind) + `,"seat":` + itoa(c.seat) +
 		`,"owner":` + kit.Quote(ownerOf(c.id).String()) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
 		`","project":` + itoa(c.project) + `,"judged":` + itoa(c.judged) + `,"voted":` + itoa(c.voted) + `,"moves":` + itoa(c.moves) +
 		`,"prize":` + i64(c.prize) + `,"due":` + i64(c.due(h)) + `,"claimed":` + strconv.FormatBool(c.claimed) +
