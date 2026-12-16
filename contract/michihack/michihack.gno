@@ -20,7 +20,7 @@ import (
 
 var (
 	admin  address
-	feeBps int64 = maxFeeBps // the house share, copied into each new hackathon
+	feeBps int64 // the house share, copied into each new hackathon; it starts at zero
 
 	hacks  = avl.NewTree() // padded id -> *hack
 	cats   = avl.NewTree() // padded id -> *cat
@@ -195,6 +195,8 @@ func Submit(cur realm, catID int, title, about, video, code string) int {
 		h.videos.Set(video, true)
 	}
 	p.title, p.about, p.video, p.code = title, about, video, code
+	h.sent++
+	p.order = h.sent // a tie nobody could break goes to the final version that came in first
 	chain.Emit("Submitted", "hack", strconv.Itoa(h.id), "project", strconv.Itoa(p.id))
 	return p.id
 }

@@ -71,7 +71,6 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 
 	c.voted = h.ballot
 	h.ballots++
-	h.luck = kit.Mix(h.luck ^ uint64(now)*uint64(c.id+1) + uint64(time.Now().Nanosecond()))
 	// Runoffs come without notice, so missing one never costs the deposit.
 	if h.tie == 0 && c.judged == h.round-1 {
 		c.judged++
@@ -223,8 +222,8 @@ func (h *hack) closeBallot() {
 		return
 	}
 	n := aliveCount(h.alive)
-	rank := ranking{list: make([]*project, n), luck: kit.Mix(h.luck + uint64(h.ballot))}
-	for i := range rank.list {
+	rank := make(ranking, n)
+	for i := range rank {
 		p := h.project(aliveAt(h.alive, i))
 		p.score = p.points
 		if n > finalists {
@@ -233,17 +232,17 @@ func (h *hack) closeBallot() {
 		if h.tie == 0 && !h.final {
 			p.prior = p.score
 		}
-		rank.list[i] = p
+		rank[i] = p
 	}
 	sort.Sort(rank)
 
 	// [from, to) are the projects level with the last one that would go through
-	line := rank.list[h.seats-1].score
+	line := rank[h.seats-1].score
 	from, to := h.seats-1, h.seats
-	for from > 0 && rank.list[from-1].score == line {
+	for from > 0 && rank[from-1].score == line {
 		from--
 	}
-	for to < n && rank.list[to].score == line {
+	for to < n && rank[to].score == line {
 		to++
 	}
 	tied := to > h.seats
@@ -255,7 +254,7 @@ func (h *hack) closeBallot() {
 
 	through := rank.ids(0, from)
 	contenders := rank.ids(from, to)
-	for i, p := range rank.list {
+	for i, p := range rank {
 		if i >= to && !h.final {
 			p.out = h.round
 		}
@@ -385,32 +384,28 @@ func contains(list []int, v int) bool {
 
 // ranking orders projects from best to worst. Only the score decides who goes
 // through without a runoff. The rest settles what is still level after the
-// last one: the last group round and then luck. Submitting early gives
-// nothing, so nobody rushes in a placeholder. The luck comes from the moment
-// each vote was cast and is fixed when the voting closes: whoever calls Advance
-// can't try again for a better one, whenever they call. Mix never gives two
-// ids the same number, so the order is never in doubt.
-type ranking struct {
-	list []*project
-	luck uint64
-}
+// last one, and none of it is chance: the last group round, and then whose
+// final version came in first. A project that is sent early and never touched
+// again wins that, and one that is changed loses its turn, so an early
+// placeholder is worth nothing. Turns are unique, so the order is never in doubt.
+type ranking []*project
 
-func (r ranking) Len() int      { return len(r.list) }
-func (r ranking) Swap(i, j int) { r.list[i], r.list[j] = r.list[j], r.list[i] }
+func (r ranking) Len() int      { return len(r) }
+func (r ranking) Swap(i, j int) { r[i], r[j] = r[j], r[i] }
 func (r ranking) Less(i, j int) bool {
-	a, b := r.list[i], r.list[j]
+	a, b := r[i], r[j]
 	if a.score != b.score {
 		return a.score > b.score
 	}
 	if a.prior != b.prior {
 		return a.prior > b.prior
 	}
-	return kit.Mix(r.luck+uint64(a.id)) < kit.Mix(r.luck+uint64(b.id))
+	return a.order < b.order
 }
 
 func (r ranking) ids(from, to int) []int {
 	out := make([]int, 0, to-from)
-	for _, p := range r.list[from:to] {
+	for _, p := range r[from:to] {
 		out = append(out, p.id)
 	}
 	return out

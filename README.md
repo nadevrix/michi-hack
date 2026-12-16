@@ -27,7 +27,7 @@ Open hackathons need somebody to fund the prize and a few judges to read hundred
 3. **Submit a video.** YouTube, three minutes at most, plus a GitHub repository if you like. You can change it until entries close.
 4. **Judge.** With more than ten projects, each cat gets nine at random, never its own, ticks six boxes for each and votes for the three that should go on. The best tenth goes on, at least ten.
 5. **Final.** With ten projects or fewer, every cat sees all of them and has one vote: the champion.
-6. **Get paid.** The champion takes 70% of the pot. The other finalists share the rest, less the house share (5% today, never more). The champion's cat becomes a legendary king: bronze, silver or gold for a daily, weekly or monthly hackathon.
+6. **Get paid.** The champion takes 70% of the pot. The other finalists share the rest, less the house share: 0% today, and never more than 5%. The champion's cat becomes a legendary king: bronze, silver or gold for a daily, weekly or monthly hackathon.
 
 With fewer than three projects, or a round where nobody votes at all, everybody gets the ticket and the deposit back, sponsors included.
 
@@ -45,7 +45,7 @@ From one hour before entries close, tickets are for the next edition, so nobody 
 
 ### Ties
 
-Projects clearly above the cut go on and those clearly below are out. Only the ones level on the line play a runoff for the seats left, with less time each round, and their own cats sit it out. The same decides first place. A judge always votes for as many projects as there are seats to fill, three at most. If the third runoff is still level, or nobody is left to vote, the better result in the last group round decides, and then luck. There is always exactly one champion, and losing a runoff for first place doesn't lose a finalist's share.
+Projects clearly above the cut go on and those clearly below are out. Only the ones level on the line play a runoff for the seats left, with less time each round, and their own cats sit it out. The same decides first place. A judge always votes for as many projects as there are seats to fill, three at most. If the third runoff is still level, or nobody is left to vote, the better result in the last group round decides, and then whose final version came in first: changing a project gives up its turn. No draw ever picks a winner. There is always exactly one champion, and losing a runoff for first place doesn't lose a finalist's share.
 
 Missing a round costs the deposit, which joins the prize. Runoffs come without notice, so missing one costs nothing.
 
@@ -104,13 +104,12 @@ To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a 
 | Judges vote for three of nine, without order or scores | Strict and generous judges count the same, and a vote is a click. In [a simulation](scripts/simulate.py) with 100 projects and noisy judges, the best one reaches the final 94% of the time. Ranking the three would add two points, and a rule to explain |
 | Assignments come from a formula, not a stored list | Every project is seen equally often, next to different rivals, at no storage cost |
 | A project's score is the share of the judges who saw it that voted for it | Judges who don't show up never hurt a project |
-| The last tie-break is luck, not who submitted first | An early placeholder would win every tie |
-| That luck is fixed by the votes, before anybody counts them | Calling `Advance` again and again can't buy a better draw |
+| The last tie-break is the final version that came in first, never a draw | Skill decides every prize, counting the votes again can't change the result, and an early placeholder is worth nothing because every change gives up its turn |
 | Projects are a YouTube id and a GitHub `owner/name`, never a link | No entry can send a judge to a malicious site |
 | The house can cover a text, not remove a project | Removing rivals would let it choose the winner |
 | Prizes are claimed one by one | A wallet that can't receive coins can't block the others |
 | If a stage starts very late, the vote moves but keeps its length | An outage can't leave the decision to whoever was watching |
-| The prize split is constant and the house share can't pass 5% | Rules don't change while money is at stake |
+| The prize split is constant and the house share can't pass 5% (it starts at 0%) | Rules don't change while money is at stake |
 | Only a wallet calling directly can pay, vote or move a stage on | Another realm could show coins it kept, rent out votes, or undo a draw it doesn't like |
 
 ## How it was checked
@@ -124,8 +123,8 @@ One thing worth knowing if you publish on Gno.land today: both networks hold a n
 
 ## What it doesn't solve
 
-- **One person can use several wallets.** A wallet gets one cat per hackathon, but the chain can't tell who is behind it. In a small hackathon, as many wallets as honest players are enough to win. Rising prices, the deposit and random groups make it expensive, not impossible.
-- **Randomness** comes from the block time. Which projects each judge gets is drawn when a stage starts, and a transaction with several messages can undo a draw it doesn't like, one try per block, until someone else calls `Advance`. The luck that settles a tie nobody could break is different: every vote stirs it and it is fixed when the voting closes, so whoever counts the votes can't try again, but whoever votes last has a say in it. Validators could influence both.
+- **One person can use several wallets.** A wallet gets one cat per hackathon, but the chain can't tell who is behind it. In a small hackathon, as many wallets as honest players are enough to tie for first place, and then to win by having sent first. Rising prices, the deposit and random groups make it expensive, not impossible.
+- **Randomness** is only used to deal projects to judges, and it comes from the block time. A transaction with several messages can undo a deal it doesn't like, one try per block, until someone else calls `Advance`. The keeper does it on a schedule. Validators could influence it too. No prize depends on a draw.
 - **Anybody can enter somebody else's video.** Judges have to notice; nobody can be disqualified.
 - **The daily vote lasts two hours,** from noon UTC.
 - **Videos live on YouTube,** and portraits on a web host. Authors can delete a video, and YouTube sees who plays it. The drawing of each cat is the part that lives on the chain.

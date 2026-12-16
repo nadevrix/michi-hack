@@ -88,8 +88,8 @@ type hack struct {
 	finalists  []byte
 	draw       kit.Draw
 
-	luck     uint64 // stirred by every vote; settles what stays level after the runoffs
-	champion int    // project id, -1 until there is one
+	sent     int   // counts every project sent or changed, to tell which came first
+	champion int   // project id, -1 until there is one
 	feeDue   int64 // waiting to be withdrawn by the house
 }
 
@@ -118,6 +118,7 @@ type project struct {
 	video  string // YouTube id, never a link
 	code   string // "owner/name" on GitHub, or empty
 	hidden bool
+	order  int // when its last version came in: its turn among everything sent to the hackathon
 
 	seen   int // judges who voted in this ballot and had the project
 	points int // how many of them voted for it

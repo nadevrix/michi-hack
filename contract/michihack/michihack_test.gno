@@ -266,27 +266,15 @@ func TestAbsentJudgesDontHurtProjects(cur realm, t *testing.T) {
 }
 
 func TestRankingIsNeverInDoubt(cur realm, t *testing.T) {
-	a := &project{id: 4, score: 6, prior: 10}
+	a := &project{id: 4, score: 6, prior: 10, order: 7}
 	for _, b := range []*project{
-		{id: 1, score: 5, prior: 99}, // the score comes first
-		{id: 1, score: 6, prior: 9},  // then the last group round
+		{id: 1, score: 5, prior: 99, order: 1}, // the score comes first
+		{id: 1, score: 6, prior: 9, order: 1},  // then the last group round
+		{id: 1, score: 6, prior: 10, order: 8}, // then whose final version came in first
 	} {
-		for luck := uint64(0); luck < 50; luck++ {
-			r := ranking{list: []*project{a, b}, luck: luck}
-			uassert.True(t, r.Less(0, 1))
-			uassert.False(t, r.Less(1, 0))
-		}
+		uassert.True(t, ranking{a, b}.Less(0, 1))
+		uassert.False(t, ranking{a, b}.Less(1, 0))
 	}
-	// and then luck: one of the two is always ahead, and neither always is
-	b, first := &project{id: 5, score: 6, prior: 10}, 0
-	for luck := uint64(0); luck < 200; luck++ {
-		r := ranking{list: []*project{a, b}, luck: kit.Mix(luck)}
-		uassert.True(t, r.Less(0, 1) != r.Less(1, 0))
-		if r.Less(0, 1) {
-			first++
-		}
-	}
-	uassert.True(t, first > 60 && first < 140, "the draw between two level projects is even")
 }
 
 // cast sends the exact ballot of one user.
@@ -357,7 +345,7 @@ func TestRunoffsEnd(cur realm, t *testing.T) {
 		next(cur, h)
 	}
 	uassert.Equal(t, "finished", x.status.String())
-	uassert.True(t, x.champion == 1 || x.champion == 2, "still level: luck decides between the two")
+	uassert.Equal(t, 1, x.champion, "still level: the one whose final version came in first")
 
 	// everybody is tied, so there is nobody left to vote in a runoff
 	h, ids = fill(cur, 3)
@@ -368,7 +356,7 @@ func TestRunoffsEnd(cur realm, t *testing.T) {
 	}
 	next(cur, h)
 	uassert.Equal(t, "finished", mustHack(h).status.String(), "no runoff without voters")
-	uassert.True(t, mustHack(h).champion >= 0 && mustHack(h).champion < 3)
+	uassert.Equal(t, 0, mustHack(h).champion)
 }
 
 // Only one vote in the whole round: 12 projects, nine seen, three with points.
@@ -604,7 +592,7 @@ func TestHouse(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "only the house can do this", func() { SetFee(cross(cur), 100) })
 	testing.SetRealm(testing.NewUserRealm(house))
 	uassert.AbortsWithMessage(t, cur, "fee must be between 0 and 500", func() { SetFee(cross(cur), 501) })
-	uassert.Equal(t, int64(maxFeeBps), feeAtStart, "a fresh contract charges the house share")
+	uassert.Equal(t, int64(0), feeAtStart, "a fresh contract takes nothing for the house")
 	old := open(cur)
 	SetFee(cross(cur), 500)
 	uassert.Equal(t, int64(0), mustHack(old).feeBps, "running hackathons keep their fee")
@@ -1036,16 +1024,13 @@ func TestTiesAtEveryStage(cur realm, t *testing.T) {
 	uassert.Equal(t, 2, aliveCount(x.alive))
 	uassert.Equal(t, "[]", GetAssignment(mustCat(x.project(a).catID).id), "tied projects don't vote")
 
-	next(cur, h) // nobody votes: the better one in the last group round, then luck
+	next(cur, h) // nobody votes: the better one in the last group round, then the first one sent
 	uassert.Equal(t, "finished", x.status.String())
-	switch pa, pb := x.project(a), x.project(b); {
-	case pa.prior > pb.prior:
-		uassert.Equal(t, a, x.champion)
-	case pb.prior > pa.prior:
-		uassert.Equal(t, b, x.champion)
-	default:
-		uassert.True(t, x.champion == a || x.champion == b)
+	want := a
+	if pa, pb := x.project(a), x.project(b); pb.prior > pa.prior || (pb.prior == pa.prior && pb.order < pa.order) {
+		want = b
 	}
+	uassert.Equal(t, want, x.champion)
 
 	uassert.Equal(t, x.deposit, mustCat(ids[14]).due(x), "who judged every round gets the deposit back")
 	uassert.Equal(t, int64(0), mustCat(ids[15]).due(x), "who missed one doesn't")
@@ -1343,27 +1328,21 @@ func TestLastHourBelongsToTheNextEdition(cur realm, t *testing.T) {
 	Submit(cross(cur), mine, "Just in time", "Something useful for everyone", video(820), "")
 }
 
-// What is still level after the runoffs is settled by luck that the votes
-// fixed. Counting them sooner or later, or in another block, changes nothing.
-func TestLuckIsFixedWhenTheVoteCloses(cur realm, t *testing.T) {
-	for _, late := range []int64{0, 7, 3000} {
-		h, ids := fill(cur, 3)
-		next(cur, h)
-		x := mustHack(h)
-		for i, picks := range []string{"1", "2", "0"} { // everybody level, and nobody left to vote in a runoff
-			testing.SetRealm(testing.NewUserRealm(user(i)))
-			Judge(cross(cur), ids[i], picks, marksFor(2), "")
-		}
-		best := 0
-		for id := 1; id < 3; id++ {
-			if luck := kit.Mix(x.luck + uint64(x.ballot)); kit.Mix(luck+uint64(id)) < kit.Mix(luck+uint64(best)) {
-				best = id
-			}
-		}
-		wait(x.roundEnd + late)
-		testing.SetRealm(testing.NewUserRealm(user(0)))
-		Advance(cross(cur), h)
-		uassert.Equal(t, "finished", x.status.String())
-		uassert.Equal(t, best, x.champion, "the champion was already decided when the vote closed")
+// A tie nobody could break goes to the final version that came in first, so
+// sending a placeholder early and the real thing later is worth nothing.
+func TestTheFirstFinalVersionWinsATie(cur realm, t *testing.T) {
+	h, ids := fill(cur, 3)
+	enter(cur, ids[0], 0) // the first one to send changes its project: now it is the last
+	uassert.Equal(t, 4, mustHack(h).project(0).order)
+	next(cur, h)
+	for i, picks := range []string{"1", "2", "0"} { // everybody level, and nobody left to vote in a runoff
+		testing.SetRealm(testing.NewUserRealm(user(i)))
+		Judge(cross(cur), ids[i], picks, marksFor(2), "")
 	}
+	x := mustHack(h)
+	wait(x.roundEnd + 3000) // counting late, or in another block, changes nothing: there is no draw
+	testing.SetRealm(testing.NewUserRealm(user(0)))
+	Advance(cross(cur), h)
+	uassert.Equal(t, "finished", x.status.String())
+	uassert.Equal(t, 1, x.champion)
 }
