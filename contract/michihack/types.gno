@@ -10,7 +10,7 @@ import (
 const (
 	denom = "ugnot"
 
-	picksPerBallot = 3    // how many each judge chooses, also in the final
+	picksPerBallot = 3    // votes of each judge in a group round; the final takes one
 	finalists      = 10   // size at which the next round is the final
 	maxRunoffs     = 3    // after that, a fixed order decides
 	minProjects    = 3    // fewer submissions than this refunds everyone
@@ -67,7 +67,6 @@ type hack struct {
 
 	status   status
 	cats     *avl.Tree // seat (padded) -> cat id (int)
-	owners   *avl.Tree // wallets that already have an entry
 	kings    *avl.Tree // kings already used to enter, nil when anyone can
 	projects *avl.Tree // project id (padded) -> *project
 	sponsors *avl.Tree // sponsor id (padded) -> *sponsor
@@ -119,9 +118,8 @@ type project struct {
 	code   string // "owner/name" on GitHub, or empty
 	hidden bool
 
-	seen   int // votes in this ballot that included the project
-	points int // 3, 2 and 1 for each first, second and third place
-	first  int // first places
+	seen   int // judges who voted in this ballot and had the project
+	points int // how many of them voted for it
 	score  int // result of the last ballot it was in
 	prior  int // result of the last group round
 	out    int // round in which it was eliminated, 0 while alive
@@ -132,6 +130,14 @@ type sponsor struct {
 	from     address
 	amount   int64
 	refunded bool
+	hidden   bool
+}
+
+func (s *sponsor) shown() string {
+	if s.hidden {
+		return "Hidden by the house"
+	}
+	return s.name
 }
 
 // ballot keeps all the feedback of one judge in one round together. One

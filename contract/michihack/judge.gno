@@ -12,8 +12,10 @@ import (
 
 // Judge records one cat's vote in the ballot that is open.
 //
-// picks holds the ids of the three best assigned projects, best first
-// ("4,17,9"). They get 3, 2 and 1 points.
+// picks holds the ids of the assigned projects the judge votes for, in any
+// order ("4,17,9"): as many as there are seats to fill, three at most. So a
+// group round takes three, each worth one point, and the final takes one: the
+// champion. GetHack tells the seats.
 //
 // marks is the judge's notebook: a number from 0 to 63 per assigned project,
 // in the order GetAssignment returns them, adding 1 if the video explains the
@@ -24,8 +26,8 @@ import (
 // notes is empty or has one line per project, which may be empty too.
 // Runoffs take neither marks nor notes.
 func Judge(cur realm, catID int, picks, marks, notes string) {
-	mustUser(cur)
-	c := mustOwnCat(cur, catID)
+	mustUser(cur.Previous().IsUserCall())
+	c := mustOwnCat(cur.Previous().Address(), catID)
 	h := mustHack(c.hackID)
 	now := time.Now().Unix()
 	if h.status != judging || now < h.roundStart || now >= h.roundEnd {
@@ -38,11 +40,7 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 	if len(assigned) == 0 {
 		panic("tied projects don't vote in their own runoff")
 	}
-	want := picksPerBallot
-	if want > len(assigned) {
-		want = len(assigned)
-	}
-	chosen := parsePicks(picks, want, assigned)
+	chosen := parsePicks(picks, h.picks(len(assigned)), assigned)
 
 	if h.tie > 0 {
 		if marks != "" || notes != "" {
@@ -67,10 +65,9 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 	for _, id := range assigned {
 		h.project(id).seen++
 	}
-	for i, id := range chosen {
-		h.project(id).points += picksPerBallot - i
+	for _, id := range chosen {
+		h.project(id).points++
 	}
-	h.project(chosen[0]).first++
 
 	c.voted = h.ballot
 	h.ballots++
@@ -86,7 +83,7 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 // can call it, so nothing depends on the organizer. It must be a direct call:
 // see newRng.
 func Advance(cur realm, hackID int) {
-	mustUser(cur)
+	mustUser(cur.Previous().IsUserCall())
 	h := mustHack(hackID)
 	now := time.Now().Unix()
 
@@ -174,6 +171,19 @@ func (h *hack) openBallot(ids []int, from, to int64) {
 	}
 }
 
+// picks is how many projects a judge votes for in the open ballot: one for
+// each seat, three at most, and always fewer than the judge was given.
+func (h *hack) picks(assigned int) int {
+	n := picksPerBallot
+	if h.seats < n {
+		n = h.seats
+	}
+	if assigned <= n {
+		n = assigned - 1
+	}
+	return n
+}
+
 // assignment lists the projects a cat judges now, never its own: all of them
 // when ten or fewer remain, nine drawn at random otherwise. It is empty for
 // the cats whose project is in a runoff.
@@ -212,43 +222,43 @@ func (h *hack) closeBallot() {
 		return
 	}
 	n := aliveCount(h.alive)
-	rank := make(ranking, n)
-	for i := range rank {
+	rank := ranking{list: make([]*project, n), luck: newRng(pad(h.id) + "|" + strconv.Itoa(h.ballot) + "|luck").next()}
+	for i := range rank.list {
 		p := h.project(aliveAt(h.alive, i))
 		p.score = p.points
 		if n > finalists {
-			p.score = rate(p.points, p.seen)
+			p.score = rate(p.points, p.seen, h.picks(kit.Seats))
 		}
 		if h.tie == 0 && !h.final {
 			p.prior = p.score
 		}
-		rank[i] = p
+		rank.list[i] = p
 	}
 	sort.Sort(rank)
 
 	// [from, to) are the projects level with the last one that would go through
-	line := rank[h.seats-1].score
+	line := rank.list[h.seats-1].score
 	from, to := h.seats-1, h.seats
-	for from > 0 && rank[from-1].score == line {
+	for from > 0 && rank.list[from-1].score == line {
 		from--
 	}
-	for to < n && rank[to].score == line {
+	for to < n && rank.list[to].score == line {
 		to++
 	}
 	tied := to > h.seats
 	voters := h.cats.Size() - (to - from) // the tied ones can't vote
 	if !tied || h.tie == maxRunoffs || h.ballots == 0 || voters == 0 {
-		from, to = h.seats, h.seats // settled, if needed by the order in ranking
+		from, to = h.seats, h.seats // settled, if needed by the rest of the ranking
 		tied = false
 	}
 
 	through := rank.ids(0, from)
 	contenders := rank.ids(from, to)
-	for i, p := range rank {
+	for i, p := range rank.list {
 		if i >= to && !h.final {
 			p.out = h.round
 		}
-		p.points, p.first, p.seen = 0, 0, 0
+		p.points, p.seen = 0, 0
 	}
 
 	switch {
@@ -266,13 +276,13 @@ func (h *hack) closeBallot() {
 	}
 }
 
-// rate turns points into a score from 0 to 1,000,000 when each project was
-// seen by different judges. It uses points per vote that included the project,
-// so judges who don't show up never hurt it. Two imaginary average votes (6
-// points for every 9 projects) keep a single lucky one from beating a project
-// many judges liked.
-func rate(points, seen int) int {
-	return (points*3 + 4) * 1_000_000 / (seen*9 + 18)
+// rate turns votes into a score from 0 to 1,000,000 when each project was seen
+// by different judges. It is the share of the judges who saw a project that
+// voted for it, so judges who don't show up never hurt it. Two imaginary
+// average judges (who vote for picks of every nine projects) keep a single
+// lucky vote from beating a project many judges liked.
+func rate(points, seen, picks int) int {
+	return (points*kit.Seats + 2*picks) * 1_000_000 / ((seen + 2) * kit.Seats)
 }
 
 // finish sets every prize.
@@ -374,29 +384,30 @@ func contains(list []int, v int) bool {
 
 // ranking orders projects from best to worst. Only the score decides who goes
 // through without a runoff. The rest settles what is still level after the
-// last one: first places, the last group round and then whoever submitted
-// first. Ids are unique, so the order is never in doubt.
-type ranking []*project
+// last one: the last group round and then luck, drawn when the votes are
+// counted. Submitting early gives nothing, so nobody rushes in a placeholder.
+// Mix never gives two ids the same number, so the order is never in doubt.
+type ranking struct {
+	list []*project
+	luck uint64
+}
 
-func (r ranking) Len() int      { return len(r) }
-func (r ranking) Swap(i, j int) { r[i], r[j] = r[j], r[i] }
+func (r ranking) Len() int      { return len(r.list) }
+func (r ranking) Swap(i, j int) { r.list[i], r.list[j] = r.list[j], r.list[i] }
 func (r ranking) Less(i, j int) bool {
-	a, b := r[i], r[j]
+	a, b := r.list[i], r.list[j]
 	if a.score != b.score {
 		return a.score > b.score
-	}
-	if a.first != b.first {
-		return a.first > b.first
 	}
 	if a.prior != b.prior {
 		return a.prior > b.prior
 	}
-	return a.id < b.id
+	return kit.Mix(r.luck+uint64(a.id)) < kit.Mix(r.luck+uint64(b.id))
 }
 
 func (r ranking) ids(from, to int) []int {
 	out := make([]int, 0, to-from)
-	for _, p := range r[from:to] {
+	for _, p := range r.list[from:to] {
 		out = append(out, p.id)
 	}
 	return out

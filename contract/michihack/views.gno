@@ -20,8 +20,13 @@ func GetHack(id int) string {
 	if h.hidden {
 		title, about = "Hidden by the house", ""
 	}
-	var b strings.Builder
-	b.WriteString(`{"id":` + itoa(h.id) +
+	sponsors := []string{}
+	h.sponsors.IterateByOffset(0, 50, func(_ string, v any) bool {
+		s := v.(*sponsor)
+		sponsors = append(sponsors, `{"name":`+kit.Quote(s.shown())+`,"amount":`+i64(s.amount)+`,"refunded":`+strconv.FormatBool(s.refunded)+`}`)
+		return false
+	})
+	return `{"id":` + itoa(h.id) +
 		`,"title":` + kit.Quote(title) + `,"about":` + kit.Quote(about) +
 		`,"organizer":` + kit.Quote(h.organizer.String()) +
 		`,"status":"` + h.status.String() +
@@ -33,16 +38,8 @@ func GetHack(id int) string {
 		`,"tie":` + itoa(h.tie) + `,"seats":` + itoa(h.seats) + `,"ballot":` + itoa(h.ballot) +
 		`,"round":` + itoa(h.round) + `,"final":` + strconv.FormatBool(h.final) +
 		`,"ballots":` + itoa(h.ballots) + `,"alive":` + itoa(aliveCount(h.alive)) +
-		`,"champion":` + itoa(h.champion) + `,"now":` + i64(time.Now().Unix()) + `,"sponsors":[`)
-	first := true
-	h.sponsors.IterateByOffset(0, 50, func(_ string, v any) bool {
-		s := v.(*sponsor)
-		comma(&b, &first)
-		b.WriteString(`{"name":` + kit.Quote(s.name) + `,"amount":` + i64(s.amount) + `,"refunded":` + strconv.FormatBool(s.refunded) + `}`)
-		return false
-	})
-	b.WriteString(`]}`)
-	return b.String()
+		`,"champion":` + itoa(h.champion) + `,"now":` + i64(time.Now().Unix()) +
+		`,"sponsors":[` + strings.Join(sponsors, ",") + `]}`
 }
 
 func GetProjects(hackID, offset, limit int) string {
@@ -73,14 +70,23 @@ func GetCats(hackID, offset, limit int) string {
 	})
 }
 
-// CatsOf scans a page of all cats and returns those an address owns.
+// CatsOf lists the cats an address owns, from its oldest hackathon on.
+// BalanceOf tells how many there are.
 func CatsOf(owner address, offset, limit int) string {
+	from := owner.String() + "/"
 	return list(limit, func(n int, add func(string)) {
-		cats.IterateByOffset(offset, n, func(_ string, v any) bool {
-			if c := v.(*cat); ownerOf(c.id) == owner {
-				add(c.json())
+		if offset < 0 {
+			offset = 0
+		}
+		owned.Iterate(from, owner.String()+"0", func(key string, _ any) bool { // "0" comes right after "/"
+			if offset > 0 {
+				offset--
+				return false
 			}
-			return false
+			id, _ := strconv.Atoi(key[strings.LastIndexByte(key, '/')+1:])
+			add(mustCat(id).json())
+			n--
+			return n == 0
 		})
 	})
 }
@@ -145,22 +151,9 @@ func list(limit int, fill func(n int, add func(string))) string {
 	if limit < 1 || limit > 100 {
 		limit = 100
 	}
-	var b strings.Builder
-	first := true
-	b.WriteByte('[')
-	fill(limit, func(item string) {
-		comma(&b, &first)
-		b.WriteString(item)
-	})
-	b.WriteByte(']')
-	return b.String()
-}
-
-func comma(b *strings.Builder, first *bool) {
-	if !*first {
-		b.WriteByte(',')
-	}
-	*first = false
+	items := []string{}
+	fill(limit, func(item string) { items = append(items, item) })
+	return "[" + strings.Join(items, ",") + "]"
 }
 
 func itoa(n int) string  { return strconv.Itoa(n) }

@@ -9,6 +9,7 @@ import (
 	"chain/banker"
 	"chain/runtime/unsafe"
 	"strconv"
+	"strings"
 	"time"
 
 	kit "gno.land/p/michihack/michikit/v1"
@@ -19,10 +20,11 @@ import (
 
 var (
 	admin  address
-	feeBps int64 // applied to new hackathons; starts at zero
+	feeBps int64 = maxFeeBps // the house share, copied into each new hackathon
 
 	hacks  = avl.NewTree() // padded id -> *hack
 	cats   = avl.NewTree() // padded id -> *cat
+	owned  = avl.NewTree() // "owner/hack/cat", padded: the cats of a wallet, hackathon by hackathon
 	ledger *grc721.PrivateLedger
 )
 
@@ -36,39 +38,47 @@ func init(cur realm) {
 // opening it if this is the first one. starts is the edition the buyer saw in
 // GetCalendar, so nobody pays for tomorrow's because today's just closed.
 func Enter(cur realm, kind int, starts int64) int {
-	sent := payment(cur)
+	buyer, sent := cur.Previous().Address(), payment(cur.Previous().IsUserCall())
 	f := mustFormat(kind)
 	now, _, _ := upcoming(kind, time.Now().Unix())
 	if now != starts {
 		panic("that edition is closed to new entries, look at the calendar again")
 	}
 	if f.starts != now {
-		openEdition(cur, kind)
+		openEdition(kind, buyer)
 	}
-	return sell(cur, mustHack(f.last), sent)
+	id, extra := sell(mustHack(f.last), buyer, sent)
+	if extra > 0 {
+		banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), buyer, coins(extra))
+	}
+	return id
 }
 
 // BuyCat mints an alien cat, which is the ticket to one hackathon. Send the
 // current price plus the judging deposit; anything extra comes back.
 func BuyCat(cur realm, hackID int) int {
-	sent := payment(cur)
+	buyer, sent := cur.Previous().Address(), payment(cur.Previous().IsUserCall())
 	h := mustHack(hackID)
 	if h.kings != nil {
 		panic("only kings can enter this one")
 	}
-	return sell(cur, h, sent)
+	id, extra := sell(h, buyer, sent)
+	if extra > 0 {
+		banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), buyer, coins(extra))
+	}
+	return id
 }
 
 // EnterWithKing is the door to the hackathons of champions. It takes a king
 // you own, which you keep, and each king opens it once: lending it to a friend
 // doesn't get them in too.
 func EnterWithKing(cur realm, hackID, kingID int) int {
-	sent := payment(cur)
+	buyer, sent := cur.Previous().Address(), payment(cur.Previous().IsUserCall())
 	h := mustHack(hackID)
 	if h.kings == nil {
 		panic("this one is open to everybody, buy a cat")
 	}
-	king := mustOwnCat(cur, kingID)
+	king := mustOwnCat(buyer, kingID)
 	if king.crown == 0 {
 		panic("this cat never won a hackathon")
 	}
@@ -77,7 +87,11 @@ func EnterWithKing(cur realm, hackID, kingID int) int {
 	}
 	h.kings.Set(pad(kingID), true)
 	king.duels++
-	return sell(cur, h, sent)
+	id, extra := sell(h, buyer, sent)
+	if extra > 0 {
+		banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), buyer, coins(extra))
+	}
+	return id
 }
 
 // KingUsed tells whether a king already opened the door of a hackathon of
@@ -87,8 +101,14 @@ func KingUsed(hackID, kingID int) bool {
 	return h.kings != nil && h.kings.Has(pad(kingID))
 }
 
-func sell(cur realm, h *hack, sent int64) int {
+// sell mints the buyer's cat and returns its id and the change to hand back.
+func sell(h *hack, buyer address, sent int64) (int, int64) {
 	mustBuilding(h)
+	// The last hour of a calendar edition belongs to the next one, as upcoming
+	// says: nobody pays for minutes, and the count that sets the next price is final.
+	if h.kind != special && time.Now().Unix() > h.buildEnds-lastCall {
+		panic("this edition is closed to new entries, look at the calendar again")
+	}
 	if h.cats.Size() >= maxCats {
 		panic("this hackathon is full")
 	}
@@ -97,8 +117,7 @@ func sell(cur realm, h *hack, sent int64) int {
 		panic("send at least " + strconv.FormatInt(price+h.deposit, 10) + denom)
 	}
 
-	buyer := cur.Previous().Address()
-	if h.owners.Has(buyer.String()) { // nobody votes for themselves with a second cat
+	if hasCatIn(buyer, h.id) { // nobody votes for themselves with a second cat
 		panic("one cat per wallet in each hackathon")
 	}
 	c := &cat{
@@ -108,23 +127,21 @@ func sell(cur realm, h *hack, sent int64) int {
 		paid:    price,
 		project: -1,
 	}
-	c.dna = uniqueLook(newRng(buyer.String() + "|" + strconv.Itoa(c.id)).next())
+	// A look nobody has, under the sky of the planet where it was born.
+	c.dna = uniqueLook(newRng(buyer.String()+"|"+strconv.Itoa(c.id)).next()) + kit.Looks*skyOf(h.kind)
 	cats.Set(pad(c.id), c)
 	h.cats.Set(pad(c.seat), c.id)
-	h.owners.Set(buyer.String(), true)
 	h.pot += price
 	must(ledger.Mint(buyer, tokenID(c.id)))
+	owned.Set(ownedKey(buyer, c), true)
 
-	if extra := sent - price - h.deposit; extra > 0 {
-		send(cur, buyer, extra)
-	}
 	chain.Emit("CatBought", "hack", strconv.Itoa(h.id), "cat", strconv.Itoa(c.id), "owner", buyer.String())
-	return c.id
+	return c.id, sent - price - h.deposit
 }
 
 // Sponsor adds money to the prize. It is refunded if the hackathon is.
 func Sponsor(cur realm, hackID int, name string) int {
-	sent := payment(cur)
+	sent := payment(cur.Previous().IsUserCall())
 	h := mustHack(hackID)
 	mustBuilding(h)
 	mustText("name", name, 2, 40)
@@ -144,8 +161,8 @@ func Sponsor(cur realm, hackID int, name string) int {
 // to a malicious site.
 // From then on the cat can't be transferred until the hackathon ends.
 func Submit(cur realm, catID int, title, about, video, code string) int {
-	mustUser(cur)
-	c := mustOwnCat(cur, catID)
+	mustUser(cur.Previous().IsUserCall())
+	c := mustOwnCat(cur.Previous().Address(), catID)
 	h := mustHack(c.hackID)
 	mustBuilding(h)
 	mustText("title", title, 3, 60)
@@ -210,9 +227,9 @@ func mustCat(id int) *cat {
 	return v.(*cat)
 }
 
-func mustOwnCat(cur realm, id int) *cat {
+func mustOwnCat(who address, id int) *cat {
 	c := mustCat(id)
-	if ownerOf(id) != cur.Previous().Address() {
+	if ownerOf(id) != who {
 		panic("this cat belongs to someone else")
 	}
 	return c
@@ -224,27 +241,30 @@ func mustBuilding(h *hack) {
 	}
 }
 
+// The helpers below take user, which every exported function reads from its
+// caller: cur.Previous().IsUserCall(), true when a wallet called it directly.
+
 // mustUser makes sure a vote or a project comes straight from a wallet. Other
 // realms can hold cats, but not rent out their votes.
-func mustUser(cur realm) {
-	if !cur.Previous().IsUserCall() {
+func mustUser(user bool) {
+	if !user {
 		panic("call this directly from a wallet")
 	}
-	noCoins(cur)
+	noCoins(user)
 }
 
 // noCoins refuses coins sent by mistake: they would stay here forever.
-func noCoins(cur realm) {
-	if cur.Previous().IsUserCall() && len(unsafe.OriginSend()) > 0 {
+func noCoins(user bool) {
+	if user && len(unsafe.OriginSend()) > 0 {
 		panic("this doesn't take coins")
 	}
 }
 
-// payment returns the ugnot received. IsUserCall is what makes OriginSend
+// payment returns the ugnot received. A direct call is what makes OriginSend
 // trustworthy: through a script or another realm the coins might never have
 // reached us.
-func payment(cur realm) int64 {
-	if !cur.Previous().IsUserCall() {
+func payment(user bool) int64 {
+	if !user {
 		panic("payments must come directly from a wallet")
 	}
 	coins := unsafe.OriginSend()
@@ -254,10 +274,7 @@ func payment(cur realm) int64 {
 	return coins[0].Amount
 }
 
-func send(cur realm, to address, amount int64) {
-	banker.NewBanker(banker.BankerTypeRealmSend, cur).
-		SendCoins(cur.Address(), to, chain.Coins{chain.NewCoin(denom, amount)})
-}
+func coins(amount int64) chain.Coins { return chain.Coins{chain.NewCoin(denom, amount)} }
 
 func must(err error) {
 	if err != nil {
@@ -272,9 +289,30 @@ func mustRange(what string, v, min, max int64) {
 }
 
 func mustText(what, s string, min, max int) {
-	if !kit.CleanText(s, min, max) {
+	if !kit.CleanText(s, min, max) || hasUnseen(s) {
 		panic(what + " must have between " + strconv.Itoa(min) + " and " + strconv.Itoa(max) +
 			" plain characters, without spaces at the ends")
+	}
+}
+
+// hasUnseen finds characters that take no room on the screen, with which one
+// title could pass for another.
+func hasUnseen(s string) bool {
+	for _, r := range s {
+		if r == 0xad || r == 0x61c || (r >= 0x200b && r <= 0x200f) || r == 0x2028 || r == 0x2029 ||
+			(r >= 0x2060 && r <= 0x2064) || r == 0xfeff {
+			return true
+		}
+	}
+	return false
+}
+
+// mustAddr refuses what the chain would read as an address but compares as
+// another one: the same letters in capitals. A cat or the house handed to such
+// an address could never be used again.
+func mustAddr(a address) {
+	if !a.IsValid() || strings.ToLower(a.String()) != a.String() {
+		panic("invalid address")
 	}
 }
 

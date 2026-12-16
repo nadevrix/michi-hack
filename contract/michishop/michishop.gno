@@ -42,7 +42,7 @@ var (
 // Sell puts a cat on sale, or changes its price. First give the shop
 // permission: michihack.Approve(shop address, cat id).
 func Sell(cur realm, catID int, price int64) {
-	seller := mustUser(cur)
+	seller := mustUser(cur.Previous().Address(), cur.Previous().IsUserCall())
 	noCoins()
 	if price < minPrice || price > maxPrice {
 		panic("the price must be between 0.01 and 1000000 GNOT")
@@ -64,7 +64,7 @@ func Sell(cur realm, catID int, price int64) {
 // Cancel takes an offer away. Its seller can always do it; anyone can, once
 // the offer is no longer good.
 func Cancel(cur realm, catID int) {
-	who := mustUser(cur)
+	who := mustUser(cur.Previous().Address(), cur.Previous().IsUserCall())
 	noCoins()
 	o := mustOffer(catID)
 	if who != o.seller && o.good(cur.Address()) {
@@ -76,7 +76,7 @@ func Cancel(cur realm, catID int) {
 // Buy pays the exact price and takes the cat home. Asking for the exact price
 // protects buyers from a seller who raises it at the last second.
 func Buy(cur realm, catID int) {
-	buyer := mustUser(cur)
+	buyer := mustUser(cur.Previous().Address(), cur.Previous().IsUserCall())
 	o := mustOffer(catID)
 	sent := unsafe.OriginSend()
 	if len(sent) != 1 || sent[0].Denom != denom || sent[0].Amount != o.price {
@@ -114,7 +114,7 @@ func fingerprint(catID int) string {
 // Wear dresses a wallet as one of its cats. -1 takes the skin off. It's looks
 // only: votes and prizes don't notice. A cat on sale can't be worn.
 func Wear(cur realm, catID int) {
-	who := mustUser(cur)
+	who := mustUser(cur.Previous().Address(), cur.Previous().IsUserCall())
 	noCoins()
 	if catID < 0 {
 		skins.Remove(who.String())
@@ -135,11 +135,12 @@ func SkinOf(who address) int {
 	return -1
 }
 
-func mustUser(cur realm) address {
-	if !cur.Previous().IsUserCall() {
+// mustUser returns the caller if it is a wallet calling directly.
+func mustUser(who address, user bool) address {
+	if !user {
 		panic("call this directly from a wallet")
 	}
-	return cur.Previous().Address()
+	return who
 }
 
 func noCoins() {

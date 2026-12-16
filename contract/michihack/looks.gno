@@ -2,6 +2,7 @@ package michihack
 
 import (
 	"encoding/base64"
+	"strconv"
 	"strings"
 
 	kit "gno.land/p/michihack/michikit/v1"
@@ -13,22 +14,31 @@ var (
 	takenLook int
 )
 
-// uniqueLook returns the first free look from dna on and marks it as taken.
-// Once all of them exist, which takes 9,216 cats, looks start to repeat and
-// only the number tells two cats apart.
-func uniqueLook(dna uint64) uint64 {
+// uniqueLook returns the first free look from a random number on and marks it
+// as taken. Once all of them exist, which takes 9,216 cats, looks start to
+// repeat and only the number tells two cats apart.
+func uniqueLook(random uint64) uint64 {
+	i := random % kit.Looks
 	if takenLook == kit.Looks {
-		return dna
+		return i
 	}
-	for {
-		i := dna % kit.Looks
-		if taken[i/8]&(1<<(i%8)) == 0 {
-			taken[i/8] |= 1 << (i % 8)
-			takenLook++
-			return dna
-		}
-		dna++
+	for taken[i/8]&(1<<(i%8)) != 0 {
+		i = (i + 1) % kit.Looks
 	}
+	taken[i/8] |= 1 << (i % 8)
+	takenLook++
+	return i
+}
+
+// skyOf is the sky a cat is born under, which tells its planet forever: deep
+// space for the daily one, the violet nebula for the weekly one, the teal
+// nebula for the monthly one and the red dwarf for special events. A dna is
+// the look plus the sky, as kit.TraitsOf reads it.
+func skyOf(kind int) uint64 {
+	if kind < daily || kind > monthly {
+		return 3
+	}
+	return uint64(kind)
 }
 
 // The cat that wins a hackathon becomes a king: same cat, same number, but its
@@ -81,6 +91,55 @@ func drawCat(c *cat) string {
 		`" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="98" r="11" fill="` + fur + `" stroke="#14101f" stroke-width="3"/></svg>`
 }
 
-func catImage(c *cat) string {
+// drawing is the cat as this contract draws it. It needs nothing outside the
+// chain, so it is there for as long as the chain is.
+func (c *cat) drawing() string {
 	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(drawCat(c)))
+}
+
+// The same cat has a photo portrait, put together from the same traits. Photos
+// don't fit on a chain, so the house says where they are kept, and may move
+// them. Without an address, the drawing stands in.
+var art string
+
+// picture is the portrait if there is one, or the drawing. Kings have their
+// own, by metal: "<art>/<crown>/<look>.webp".
+func (c *cat) picture() string {
+	if art == "" {
+		return c.drawing()
+	}
+	return art + "/" + itoa(c.crown) + "/" + strconv.FormatUint(c.dna%kit.Looks, 10) + ".webp"
+}
+
+// SetArt tells where the portraits are kept: an https address without a slash
+// at the end, or nothing to go back to the drawings. It changes pictures only.
+func SetArt(cur realm, base string) {
+	mustAdmin(cur.Previous().Address(), cur.Previous().IsUserCall())
+	if base != "" && !isArt(base) {
+		panic("art must be an https address of at most 120 plain characters, without a slash at the end")
+	}
+	art = base
+}
+
+// Art returns the address set with SetArt.
+func Art() string { return art }
+
+// isArt accepts only what can't break out of a link or a page: https, then
+// letters, digits and a few marks.
+func isArt(s string) bool {
+	const scheme = "https://"
+	if len(s) > 120 || !strings.HasPrefix(s, scheme) || strings.HasSuffix(s, "/") {
+		return false
+	}
+	host, _, _ := strings.Cut(s[len(scheme):], "/")
+	if host == "" || !strings.Contains(host, ".") {
+		return false
+	}
+	for i := len(scheme); i < len(s); i++ {
+		c := s[i]
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') && strings.IndexByte("-._~/", c) < 0 {
+			return false
+		}
+	}
+	return true
 }

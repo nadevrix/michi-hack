@@ -1,15 +1,16 @@
 package michishop
 
 import (
-	"chain/runtime/unsafe"
 	"strconv"
 	"strings"
 
 	"gno.land/r/michihack/michihack"
 )
 
-// shop is this realm's own address, learned when it is published.
-var shop = unsafe.CurrentRealm().Address()
+// shop is this realm's own address, learned when it goes live.
+var shop address
+
+func init(cur realm) { shop = cur.Address() }
 
 // Address is who needs the permission to move a cat that goes on sale.
 func Address() string { return shop.String() }

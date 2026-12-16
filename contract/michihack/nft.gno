@@ -21,8 +21,15 @@ func Name() string              { return ledger.ReadToken().GetName() }
 func Symbol() string            { return ledger.ReadToken().GetSymbol() }
 func TotalSupply() int64        { return ledger.ReadToken().TotalSupply() }
 func OwnerOf(catID int) address { return ownerOf(catID) }
-func TokenURI(catID int) string { return catImage(mustCat(catID)) }
 func IsLocked(catID int) bool   { return mustCat(catID).lockReason() != "" }
+
+// TokenURI is the picture of a cat: its photo portrait once the house has said
+// where they are kept, and until then the drawing.
+func TokenURI(catID int) string { return mustCat(catID).picture() }
+
+// Drawing is the cat as the contract draws it, an SVG that needs nothing
+// outside the chain. It is always there, whatever happens to the portraits.
+func Drawing(catID int) string { return mustCat(catID).drawing() }
 
 func BalanceOf(owner address) int64 {
 	n, err := ledger.ReadToken().BalanceOf(owner)
@@ -48,22 +55,45 @@ func (c *cat) lockReason() string {
 }
 
 func TransferFrom(cur realm, from, to address, catID int) {
-	noCoins(cur)
+	noCoins(cur.Previous().IsUserCall())
 	c := mustCat(catID)
 	if why := c.lockReason(); why != "" {
 		panic(why)
 	}
+	mustAddr(to)
 	must(ledger.TransferFrom(cur.Previous().Address(), from, to, tokenID(catID)))
+	owned.Remove(ownedKey(from, c)) // the ledger made sure from was the owner
+	owned.Set(ownedKey(to, c), true)
 	c.moves++
 }
 
+// Cats are filed under their owner and their hackathon, in that order.
+func ownedKey(owner address, c *cat) string {
+	return owner.String() + "/" + pad(c.hackID) + "/" + pad(c.id)
+}
+
+// hasCatIn tells whether a wallet holds a cat of a hackathon. While it runs,
+// cats can't move, so that is whoever bought one.
+func hasCatIn(who address, hackID int) bool {
+	prefix, found := who.String()+"/"+pad(hackID), false
+	owned.Iterate(prefix+"/", prefix+"0", func(string, any) bool { // "0" comes right after "/"
+		found = true
+		return true
+	})
+	return found
+}
+
 func Approve(cur realm, to address, catID int) {
-	noCoins(cur)
+	noCoins(cur.Previous().IsUserCall())
+	if to != "" { // nobody: it takes the permission back
+		mustAddr(to)
+	}
 	must(ledger.Approve(cur.Previous().Address(), to, tokenID(catID)))
 }
 
 func SetApprovalForAll(cur realm, operator address, approved bool) {
-	noCoins(cur)
+	noCoins(cur.Previous().IsUserCall())
+	mustAddr(operator)
 	must(ledger.SetApprovalForAll(cur.Previous().Address(), operator, approved))
 }
 

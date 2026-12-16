@@ -51,7 +51,7 @@ func renderHome() string {
 	b.WriteString("# Michi Hack\n\nHackathons that fund and judge themselves. Your alien cat is your ticket.\n\n")
 	cats.ReverseIterateByOffset(0, 1, func(_ string, v any) bool {
 		c := v.(*cat)
-		b.WriteString("[![Cat " + itoa(c.id) + "](" + catImage(c) + ")](" + home() + ":cat/" + itoa(c.id) + ") ")
+		b.WriteString("[![Cat " + itoa(c.id) + "](" + c.picture() + ")](" + home() + ":cat/" + itoa(c.id) + ") ")
 		return false
 	})
 	b.WriteString("\n\n## Hackathons\n\n")
@@ -74,8 +74,8 @@ func renderHome() string {
 	b.WriteString("\nAll times are UTC.\n\n## How it works\n\n" +
 		"1. Buy a cat. Its price goes to the prize, and it costs a little more for each cat sold.\n" +
 		"2. Submit a video of your project before entries close. The ticket isn't refunded if you don't.\n" +
-		"3. Judge nine random projects per round: mark the notebook for all of them and rank the best three (3, 2 and 1 points).\n" +
-		"4. The best ten reach the final. Ties at the cut or for first place go to a runoff.\n" +
+		"3. Judge nine random projects per round: mark the notebook for all of them and vote for the three that should go on.\n" +
+		"4. The best ten reach the final, where every cat has one vote: the champion. Ties at the cut or for first place go to a runoff.\n" +
 		"5. The champion takes 70% and the other finalists share the rest. Judges who never missed a round get their deposit back.\n")
 	return b.String()
 }
@@ -127,14 +127,14 @@ func (h *hack) render() string {
 	}
 	if h.status == finished {
 		p := h.project(h.champion)
-		b.WriteString("## Champion\n\n![Champion](" + catImage(mustCat(p.catID)) + ")\n\n" + h.projectLink(p) +
+		b.WriteString("## Champion\n\n![Champion](" + mustCat(p.catID).picture() + ")\n\n" + h.projectLink(p) +
 			" won " + gnot(mustCat(p.catID).prize) + ".\n\n")
 	}
 	if h.sponsors.Size() > 0 {
 		b.WriteString("## Sponsors\n\n")
 		h.sponsors.IterateByOffset(0, 50, func(_ string, v any) bool {
 			s := v.(*sponsor)
-			b.WriteString("- " + sanitize.InlineText(s.name) + ", " + gnot(s.amount) + "\n")
+			b.WriteString("- " + sanitize.InlineText(s.shown()) + ", " + gnot(s.amount) + "\n")
 			return false
 		})
 		b.WriteString("\n")
@@ -168,7 +168,7 @@ func (h *hack) renderProject(p *project) string {
 		return "# Hidden by the house\n"
 	}
 	var b strings.Builder
-	b.WriteString("# " + sanitize.InlineText(p.title) + "\n\n![Cat](" + catImage(mustCat(p.catID)) + ")\n\n" +
+	b.WriteString("# " + sanitize.InlineText(p.title) + "\n\n![Cat](" + mustCat(p.catID).picture() + ")\n\n" +
 		sanitize.InlineText(p.about) + "\n\n[Watch the video](https://www.youtube.com/watch?v=" + p.video + ")")
 	if p.code != "" {
 		b.WriteString(", [read the code](https://github.com/" + p.code + ")")
@@ -192,15 +192,18 @@ func (h *hack) renderProject(p *project) string {
 func (c *cat) render() string {
 	t := kit.TraitsOf(c.dna)
 	h := mustHack(c.hackID)
-	out := "# Cat " + itoa(c.id) + "\n\n![Cat " + itoa(c.id) + "](" + catImage(c) + ")\n\n" +
+	out := "# Cat " + itoa(c.id) + "\n\n![Cat " + itoa(c.id) + "](" + c.picture() + ")\n\n" +
 		"Owner: " + ownerOf(c.id).String() + "\n\n" +
-		t.Table()
+		t.Table() + "| Planet | " + planets[skyOf(h.kind)] + " |\n"
 	if c.crown > 0 {
 		out += "| Legendary | " + metals[c.crown].name + " king |\n"
 	}
 	out += "\n"
 	if !h.hidden {
 		out += "Ticket to [" + sanitize.InlineText(h.title) + "](" + home() + ":h/" + itoa(h.id) + ").\n"
+	}
+	if art != "" {
+		out += "\n## Its drawing\n\nThe portrait above is a photo kept outside the chain. This drawing of the same cat is made by the contract and lives here.\n\n![Drawing of cat " + itoa(c.id) + "](" + c.drawing() + ")\n"
 	}
 	return out
 }
@@ -213,6 +216,9 @@ func gnot(amount int64) string {
 	}
 	return s + " GNOT"
 }
+
+// planets, by the sky their cats are born under. See skyOf.
+var planets = []string{"Litterbox Prime, the daily one", "Yarnia, the weekly one", "Kibble Major, the monthly one", "none: born on the ship, at a special event"}
 
 var selfPath string // set on deploy; links follow the realm wherever it lives
 

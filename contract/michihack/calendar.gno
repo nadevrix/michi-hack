@@ -10,13 +10,14 @@ import (
 
 // The calendar. Three hackathons repeat forever, at hours nobody can move:
 //
-//	daily    from 00:00 UTC, judged that evening, slots of 2 hours
-//	weekly   from Monday 00:00 UTC, judged on Sunday, slots of 4 hours
-//	monthly  from day 1 at 00:00 UTC, judged the last 3 days, slots of 24 hours
+//	daily    from 00:00 UTC, judged from noon on, slots of 4 hours
+//	weekly   from Monday 00:00 UTC, judged Friday to Sunday, slots of 24 hours
+//	monthly  from day 1 at 00:00 UTC, judged the last 6 days, slots of 48 hours
 //
 // Every format reserves three slots, enough for the two group rounds and the
-// final of a full hackathon. The first half of a slot is the vote. The other
-// half is for runoffs: a quarter, an eighth and an eighth.
+// final of a full hackathon. The first half of a slot is the vote: 2, 12 and 24
+// hours. A vote of 12 hours or more reaches everybody awake, wherever they
+// live. The other half is for runoffs: a quarter, an eighth and an eighth.
 const (
 	daily = iota
 	weekly
@@ -71,9 +72,9 @@ func (f *format) terms() (price, level int64) {
 }
 
 var formats = []*format{
-	{name: "Daily", about: "The ship crashed on the litter box planet and takes off tonight. Any project, with any technology.", slot: 2 * hour, price: 1_000_000, step: 100_000, deposit: 1_000_000, last: -1, level: 100},
-	{name: "Weekly", about: "The yarn planet got tangled in our ship. A week to get out with a project that runs on Gno.land.", slot: 4 * hour, price: 2_000_000, step: 100_000, deposit: 2_000_000, last: -1, level: 100},
-	{name: "Monthly", about: "We landed on the kibble planet and nobody fits through the door anymore. A month for a big project, with any technology.", slot: day, price: 5_000_000, step: 200_000, deposit: 5_000_000, last: -1, level: 100},
+	{name: "Daily", about: "The ship crashed on the litter box planet and takes off tonight. Any project, with any technology.", slot: 4 * hour, price: 1_000_000, step: 100_000, deposit: 1_000_000, last: -1, level: 100},
+	{name: "Weekly", about: "The yarn planet got tangled in our ship. A week to get out with a project that runs on Gno.land.", slot: day, price: 2_000_000, step: 100_000, deposit: 2_000_000, last: -1, level: 100},
+	{name: "Monthly", about: "We landed on the kibble planet and nobody fits through the door anymore. A month for a big project, with any technology.", slot: 2 * day, price: 5_000_000, step: 200_000, deposit: 5_000_000, last: -1, level: 100},
 }
 
 func mustFormat(kind int) *format {
@@ -112,11 +113,11 @@ func upcoming(kind int, now int64) (starts, buildEnds, ends int64) {
 // Open creates the edition people can enter now and returns its id. Anyone can
 // call it, because dates and prices are already decided.
 func Open(cur realm, kind int) int {
-	noCoins(cur)
-	return openEdition(cur, kind)
+	noCoins(cur.Previous().IsUserCall())
+	return openEdition(kind, cur.Previous().Address())
 }
 
-func openEdition(cur realm, kind int) int {
+func openEdition(kind int, organizer address) int {
 	f := mustFormat(kind)
 	starts, buildEnds, _ := upcoming(kind, time.Now().Unix())
 	if f.starts == starts {
@@ -130,7 +131,7 @@ func openEdition(cur realm, kind int) int {
 		kind:      kind,
 		title:     f.name + " #" + strconv.Itoa(f.editions),
 		about:     f.about,
-		organizer: cur.Previous().Address(),
+		organizer: organizer,
 		price:     price,
 		step:      f.step,
 		deposit:   f.deposit,
@@ -144,11 +145,12 @@ func openEdition(cur realm, kind int) int {
 // CreateHack lets the house run a special event, for example with a sponsor.
 // Amounts are in ugnot, buildEnds is a unix time and slot a length in seconds.
 func CreateHack(cur realm, title, about string, price, step, deposit, buildEnds, slot int64) int {
-	return createHack(cur, title, about, price, step, deposit, buildEnds, slot)
+	mustAdmin(cur.Previous().Address(), cur.Previous().IsUserCall())
+	return createHack(title, about, price, step, deposit, buildEnds, slot)
 }
 
-func createHack(cur realm, title, about string, price, step, deposit, buildEnds, slot int64) int {
-	mustAdmin(cur)
+// createHack is for the house only: its callers check that first.
+func createHack(title, about string, price, step, deposit, buildEnds, slot int64) int {
 	mustText("title", title, 3, 60)
 	mustTerms(about, price, step, deposit)
 	now := time.Now().Unix()
@@ -158,7 +160,7 @@ func createHack(cur realm, title, about string, price, step, deposit, buildEnds,
 		kind:      special,
 		title:     title,
 		about:     about,
-		organizer: cur.Previous().Address(),
+		organizer: admin,
 		price:     price,
 		step:      step,
 		deposit:   deposit,
@@ -171,7 +173,8 @@ func createHack(cur realm, title, about string, price, step, deposit, buildEnds,
 // CreateKingsHack opens a hackathon only for champions. The ticket is free, so
 // sponsors put the prize, and the deposit comes back to whoever judges.
 func CreateKingsHack(cur realm, title, about string, deposit, buildEnds, slot int64) int {
-	id := createHack(cur, title, about, 0, 0, deposit, buildEnds, slot)
+	mustAdmin(cur.Previous().Address(), cur.Previous().IsUserCall())
+	id := createHack(title, about, 0, 0, deposit, buildEnds, slot)
 	mustHack(id).kings = newTree()
 	return id
 }
@@ -179,7 +182,7 @@ func CreateKingsHack(cur realm, title, about string, deposit, buildEnds, slot in
 // SetTerms changes the theme and prices of the editions still to be opened.
 // Dates are not a setting.
 func SetTerms(cur realm, kind int, about string, price, step, deposit int64) {
-	mustAdmin(cur)
+	mustAdmin(cur.Previous().Address(), cur.Previous().IsUserCall())
 	f := mustFormat(kind)
 	mustTerms(about, price, step, deposit)
 	f.about, f.price, f.step, f.deposit, f.level, f.exact = about, price, step, deposit, 100, true
@@ -204,7 +207,7 @@ func GetCalendar() string {
 			price, _ := f.terms()
 			if f.starts == starts { // already open: its own terms, whatever comes next
 				h := mustHack(f.last)
-				id, about, price, step, deposit = h.id, h.about, h.price, h.step, h.deposit
+				id, about, price, step, deposit = h.id, h.about, h.priceNow(), h.step, h.deposit
 			}
 			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + kit.Quote(about) +
 				`,"price":` + i64(price) + `,"step":` + i64(step) + `,"deposit":` + i64(deposit) +
@@ -217,7 +220,7 @@ func GetCalendar() string {
 func newHack(h *hack) int {
 	h.id = hacks.Size()
 	h.feeBps = feeBps
-	h.cats, h.owners, h.projects, h.sponsors, h.notes = newTree(), newTree(), newTree(), newTree(), newTree()
+	h.cats, h.projects, h.sponsors, h.notes = newTree(), newTree(), newTree(), newTree()
 	h.videos = newTree()
 	h.champion = -1
 	hacks.Set(pad(h.id), h)
