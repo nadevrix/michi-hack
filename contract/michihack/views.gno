@@ -132,7 +132,7 @@ func (c *cat) json() string {
 	t := kit.TraitsOf(c.dna)
 	return `{"id":` + itoa(c.id) + `,"hack":` + itoa(c.hackID) + `,"seat":` + itoa(c.seat) +
 		`,"owner":` + kit.Quote(ownerOf(c.id).String()) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
-		`","project":` + itoa(c.project) + `,"judged":` + itoa(c.judged) + `,"voted":` + itoa(c.voted) +
+		`","project":` + itoa(c.project) + `,"judged":` + itoa(c.judged) + `,"voted":` + itoa(c.voted) + `,"moves":` + itoa(c.moves) +
 		`,"prize":` + i64(c.prize) + `,"due":` + i64(c.due(h)) + `,"claimed":` + strconv.FormatBool(c.claimed) +
 		`,"crown":` + strconv.Itoa(c.crown) + `,"lock":` + kit.Quote(c.lockReason()) +
 		`,"traits":{"fur":` + itoa(t.Fur) + `,"eyes":` + itoa(t.Eyes) + `,"iris":` + itoa(t.Iris) +

@@ -102,6 +102,7 @@ type cat struct {
 	project int // -1 while nothing is submitted
 	judged  int // consecutive rounds voted, starting from the first
 	voted   int // last ballot voted
+	moves   int // times it changed hands, so shops can tell an old offer
 	prize   int64
 	claimed bool
 	crown   int // 0, or the metal of a champion: bronze, silver or gold

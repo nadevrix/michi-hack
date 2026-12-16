@@ -42,6 +42,7 @@ type format struct {
 	last     int   // id of the newest edition, -1 before the first
 	starts   int64 // when the newest edition starts
 	level    int64 // percent of the price, moved by how many people come
+	exact    bool  // the house just set the price, so the next edition uses it as is
 }
 
 // The price follows the demand. A crowded edition makes the next one 10%
@@ -58,7 +59,7 @@ const (
 // that led to it.
 func (f *format) terms() (price, level int64) {
 	level = f.level
-	if f.last >= 0 {
+	if f.last >= 0 && !f.exact {
 		switch n := mustHack(f.last).cats.Size(); {
 		case n >= crowded && level < maxLevel:
 			level += 10
@@ -122,7 +123,7 @@ func openEdition(cur realm, kind int) int {
 		panic("this edition is already open")
 	}
 	price, level := f.terms()
-	f.level = level
+	f.level, f.exact = level, false
 	f.editions++
 	f.starts = starts
 	f.last = newHack(&hack{
@@ -169,7 +170,7 @@ func SetTerms(cur realm, kind int, about string, price, step, deposit int64) {
 	mustAdmin(cur)
 	f := mustFormat(kind)
 	mustTerms(about, price, step, deposit)
-	f.about, f.price, f.step, f.deposit, f.level = about, price, step, deposit, 100
+	f.about, f.price, f.step, f.deposit, f.level, f.exact = about, price, step, deposit, 100, true
 }
 
 func mustTerms(about string, price, step, deposit int64) {
@@ -187,13 +188,14 @@ func GetCalendar() string {
 		for kind, f := range formats {
 			starts, buildEnds, ends := upcoming(kind, now)
 			id := -1
+			about, step, deposit := f.about, f.step, f.deposit
 			price, _ := f.terms()
-			if f.starts == starts {
-				id = f.last
-				price = mustHack(id).price
+			if f.starts == starts { // already open: its own terms, whatever comes next
+				h := mustHack(f.last)
+				id, about, price, step, deposit = h.id, h.about, h.price, h.step, h.deposit
 			}
-			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + kit.Quote(f.about) +
-				`,"price":` + i64(price) + `,"step":` + i64(f.step) + `,"deposit":` + i64(f.deposit) +
+			add(`{"kind":` + itoa(kind) + `,"hack":` + itoa(id) + `,"about":` + kit.Quote(about) +
+				`,"price":` + i64(price) + `,"step":` + i64(step) + `,"deposit":` + i64(deposit) +
 				`,"starts":` + i64(starts) + `,"buildEnds":` + i64(buildEnds) + `,"ends":` + i64(ends) +
 				`,"slot":` + i64(f.slot) + `}`)
 		}

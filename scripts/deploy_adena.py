@@ -67,7 +67,7 @@ document.getElementById('go').onclick = async (e) => {
     }
     if (acc.status !== 'success') throw Error(acc.message)
     if (acc.data.chainId !== chainId) throw Error('Adena sigue en otra red: ' + acc.data.chainId)
-    const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[1].path)
+    const creator = acc.data.address, mine = (t) => t.replaceAll('@ADDR@', creator), path = mine(PACKAGES[document.getElementById('shop').checked ? 2 : 1].path)
     const todo = []
     const shop = document.getElementById('shop').checked
     for (const p of PACKAGES) if ((p.name === 'michishop') === shop && await status(net.rpcUrl, mine(p.path)) !== 'live') todo.push(p)

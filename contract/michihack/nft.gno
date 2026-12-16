@@ -50,15 +50,17 @@ func (c *cat) lockReason() string {
 
 func TransferFrom(cur realm, from, to address, catID int) {
 	noCoins(cur)
-	if why := mustCat(catID).lockReason(); why != "" {
+	c := mustCat(catID)
+	if why := c.lockReason(); why != "" {
 		panic(why)
 	}
-	h := mustHack(mustCat(catID).hackID)
+	h := mustHack(c.hackID)
 	onSale := h.status == building
 	if onSale {
 		h.mustBeFirst(to)
 	}
 	must(ledger.TransferFrom(cur.Previous().Address(), from, to, tokenID(catID)))
+	c.moves++
 	if onSale {
 		h.owners.Remove(from.String())
 		h.owners.Set(to.String(), true)

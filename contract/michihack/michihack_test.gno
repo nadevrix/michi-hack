@@ -842,4 +842,8 @@ func TestPriceFollowsDemand(cur realm, t *testing.T) {
 		step(0)
 	}
 	uassert.Equal(t, int64(500_000), step(0), "never below half")
+	f.price, f.level, f.exact = 3_000_000, 100, true // SetTerms
+	uassert.Equal(t, int64(3_000_000), step(0), "the house gets the price it asked for")
+	f.exact = false // the edition opened
+	uassert.Equal(t, int64(2_700_000), step(0))
 }

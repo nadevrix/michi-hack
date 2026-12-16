@@ -43,7 +43,7 @@ func GetOffers(from, count int) string {
 func Render(path string) string {
 	var b strings.Builder
 	b.WriteString("# Michi Shop\n\nSecond-hand alien cats from [Michi Hack](/r/michihack/michihack). They are looks only: no cat votes or wins more than another.\n\n")
-	n := 0
+	n, seen := 0, 0
 	offers.Iterate("", "", func(_ string, v any) bool {
 		o := v.(*offer)
 		if o.good(shop) {
@@ -51,7 +51,8 @@ func Render(path string) string {
 			b.WriteString("- [Cat " + id + "](/r/michihack/michihack:cat/" + id + "): " + strconv.FormatInt(o.price, 10) + denom + "\n")
 			n++
 		}
-		return n == 50
+		seen++
+		return n == 50 || seen == 300
 	})
 	if n == 0 {
 		b.WriteString("Nobody wants to part with their cat today.\n")

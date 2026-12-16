@@ -19,6 +19,7 @@ var (
 	ana  = testutils.TestAddress("ana")
 	beto = testutils.TestAddress("beto")
 	caro = testutils.TestAddress("caro")
+	dana = testutils.TestAddress("dana")
 	home = chain.PackageAddress("gno.land/r/michihack/michihack")
 )
 
@@ -110,4 +111,42 @@ func TestOnlyWallets(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/evil/bot"))
 	uassert.AbortsWithMessage(t, cur, "call this directly from a wallet", func() { Buy(cross(cur), 0) })
 	uassert.AbortsWithMessage(t, cur, "call this directly from a wallet", func() { Sell(cross(cur), 0, unit) })
+}
+
+// Ana offers a ticket, then plays with it. Whatever happens to the cat, the
+// old offer must die.
+func TestOldOffersDie(cur realm, t *testing.T) {
+	testing.SkipHeights(40 * 24 * 3600 / 5) // editions of their own
+	cat := adopt(cur, ana, 0)
+	put(cur, ana, cat, 2*unit)
+	was := fingerprint(cat)
+	testing.SetRealm(testing.NewUserRealm(ana))
+	michihack.Submit(cross(cur), cat, "Ana's project", "Something useful for everyone", "anavideo___", "")
+	uassert.NotEqual(t, was, fingerprint(cat))
+
+	testing.SkipHeights(24 * 3600 / 5) // one project only: everybody gets their money back
+	c := michihack.GetCat(cat)
+	hack, _ := strconv.Atoi(c[strings.Index(c, `"hack":`)+7:][:strings.Index(c[strings.Index(c, `"hack":`)+7:], ",")])
+	testing.SetRealm(testing.NewUserRealm(beto))
+	michihack.Advance(cross(cur), hack)
+	michihack.Claim(cross(cur), cat)
+	uassert.False(t, michihack.IsLocked(cat))
+	uassert.Equal(t, `{"offers":[],"next":-1}`, GetOffers(0, 10))
+	pay(shop, 2*unit)
+	uassert.AbortsWithMessage(t, cur, "this offer is no longer good", func() { Buy(cross(cur), cat) })
+	testing.SetOriginSend(chain.Coins{})
+}
+
+func TestOffersDontComeBack(cur realm, t *testing.T) {
+	cat := adopt(cur, dana, 1)
+	testing.SetRealm(testing.NewUserRealm(dana))
+	michihack.SetApprovalForAll(cross(cur), shop, true)
+	Sell(cross(cur), cat, unit)
+	michihack.TransferFrom(cross(cur), dana, beto, cat)
+	testing.SetRealm(testing.NewUserRealm(beto))
+	michihack.TransferFrom(cross(cur), beto, dana, cat)
+	uassert.False(t, mustOffer(cat).good(shop), "it left and came back")
+	testing.SetRealm(testing.NewUserRealm(dana))
+	Sell(cross(cur), cat, unit)
+	uassert.True(t, mustOffer(cat).good(shop))
 }

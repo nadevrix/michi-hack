@@ -8,6 +8,7 @@ import (
 	"chain"
 	"chain/banker"
 	"chain/runtime/unsafe"
+	"crypto/sha256"
 	"strconv"
 	"time"
 
@@ -30,6 +31,7 @@ type offer struct {
 	seller address
 	price  int64
 	ends   int64
+	seen   string // fingerprint of the cat the day it went on sale
 }
 
 var (
@@ -52,7 +54,7 @@ func Sell(cur realm, catID int, price int64) {
 	if !michihack.CanMove(cur.Address(), catID) {
 		panic("give the shop permission first")
 	}
-	offers.Set(key(catID), &offer{catID: catID, seller: seller, price: price, ends: time.Now().Unix() + lifetime})
+	offers.Set(key(catID), &offer{catID: catID, seller: seller, price: price, ends: time.Now().Unix() + lifetime, seen: fingerprint(catID)})
 	chain.Emit("OnSale", "cat", strconv.Itoa(catID), "seller", seller.String(), "price", strconv.FormatInt(price, 10))
 }
 
@@ -93,7 +95,17 @@ func Buy(cur realm, catID int) {
 // good tells whether a purchase would work right now.
 func (o *offer) good(shop address) bool {
 	return time.Now().Unix() < o.ends && michihack.OwnerOf(o.catID) == o.seller &&
-		!michihack.IsLocked(o.catID) && michihack.CanMove(shop, o.catID)
+		!michihack.IsLocked(o.catID) && michihack.CanMove(shop, o.catID) &&
+		fingerprint(o.catID) == o.seen
+}
+
+// fingerprint changes whenever the cat does: it enters a project, votes, wins,
+// its money is claimed or it changes hands. An offer is only good for the cat
+// as it was, so nobody gets a king for the price of a ticket, nor a ticket
+// emptied a second before the sale.
+func fingerprint(catID int) string {
+	sum := sha256.Sum256([]byte(michihack.GetCat(catID)))
+	return string(sum[:])
 }
 
 // Wear dresses a wallet as one of its cats. -1 takes the skin off. It's looks
