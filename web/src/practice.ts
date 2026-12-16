@@ -5,10 +5,10 @@
 import { crownOf, traitsOf, type Cat, type Edition, type Hack, type Note, type Offer, type Project } from './chain'
 
 export const ME = 'g1practice00000000000000000000000000000'
-const KEY = 'michi:practice:3', GNOT = 1e6
+const KEY = 'michi:practice:4', GNOT = 1e6
 const LOOKS = 8 * 3 * 6 * 4 * 4 * 4 * 4
 
-type Kitty = Omit<Cat, 'due' | 'lock' | 'traits'>
+type Kitty = Omit<Cat, 'due' | 'lock' | 'traits' | 'kind'>
 type Room = Omit<Hack, 'cats' | 'projects' | 'alive' | 'now' | 'ballots'> & {
   cats: Kitty[]; projects: (Project & { taste: number; points: number; seen: number })[]
   alive: number[]; mine: Record<number, number[]>; notes: (Note & { project: number })[]; voted: number
@@ -75,7 +75,7 @@ function open(e: Edition): Room {
   const w = load(), crew = [13, 9, 6][e.kind], videos = [12, 7, 4][e.kind]
   const r: Room = {
     id: w.rooms.length, title: `${['Daily', 'Weekly', 'Monthly'][e.kind]} #${1 + w.rooms.filter((x) => x.kind === e.kind).length}`, about: '', organizer: ME,
-    status: 'building', price: e.price, basePrice: e.price, step: e.step, deposit: e.deposit, feeBps: 0, pot: 0, kind: e.kind, starts: e.starts, buildEnds: e.buildEnds, slot: e.slot,
+    status: 'building', price: e.price, basePrice: e.price, step: e.step, deposit: e.deposit, feeBps: 0, pot: 0, kind: e.kind, kings: false, starts: e.starts, buildEnds: e.buildEnds, slot: e.slot,
     roundStart: 0, roundEnd: 0, tie: 0, seats: 0, ballot: 0, round: 0, final: false, champion: -1, sponsors: [], cats: [], projects: [], alive: [], mine: {}, notes: [], voted: 0,
   }
   w.rooms.push(r)
@@ -173,13 +173,16 @@ export function skip() {
   return r.status === 'judging' ? '#/judge' : `#/hack/${r.id}`
 }
 
-/** Plays yesterday's hackathon at once, so the shop opens with some cats. */
-function stock(today: Edition) {
-  const r = open({ ...today, starts: today.starts - 864e2, buildEnds: today.buildEnds - 864e2 })
+/** Plays the previous hackathons at once, so the shop opens with some cats. */
+function stock(editions: Edition[]) {
+  load().offers = editions.flatMap((e) => past(e))
+}
+function past(e: Edition) {
+  const ago = e.ends - e.starts, r = open({ ...e, starts: e.starts - ago, buildEnds: e.buildEnds - ago })
   for (r.buildEnds = Math.min(r.buildEnds, now()); r.status === 'building' || r.status === 'judging'; r.roundEnd = 0) advance(r)
   for (const c of r.cats) c.claimed = true
-  const pick = [r.cats.find((c) => c.crown)!, ...shuffled(r.cats.filter((c) => !c.crown)).slice(0, 5)]
-  load().offers = pick.map((c, i) => ({ cat: c.id, price: i ? (4 + dice(22)) * 1e5 : 25 * GNOT, seller: c.owner }))
+  const pick = [r.cats.find((c) => c.crown)!, ...shuffled(r.cats.filter((c) => !c.crown)).slice(0, [8, 6, 4][e.kind])]
+  return pick.map((c, i) => ({ cat: c.id, price: i ? (2 + dice(22)) * 1e5 : [25, 60, 150][e.kind] * GNOT, seller: c.owner }))
 }
 /** Somebody always likes a cheap cat. */
 function sellMine() {
@@ -202,7 +205,7 @@ export const getSkin = (owner: string) => (owner === ME && load().skin >= 0 && f
 const room = (id: number) => load().rooms[id] ?? fail('hackathon not found')
 const catView = (r: Room, c: Kitty): Cat => {
   const due = c.claimed ? 0 : r.status === 'finished' ? c.prize + (c.judged === r.round ? r.deposit : 0) : r.status === 'refunding' ? r.basePrice + r.step * c.seat + r.deposit : 0
-  return { ...c, due, traits: traitsOf(c.dna), lock: r.status === 'building' && c.project < 0 ? '' : r.status === 'finished' && !due ? '' : 'busy' }
+  return { ...c, kind: r.kind, due, traits: traitsOf(c.dna), lock: r.status === 'building' && c.project < 0 ? '' : r.status === 'finished' && !due ? '' : 'busy' }
 }
 export function getHack(id: number): Hack {
   const { cats, projects, alive, mine: _, notes: __, voted, ...r } = room(id)
@@ -210,7 +213,7 @@ export function getHack(id: number): Hack {
 }
 export const getHacks = () => load().rooms.map((r) => getHack(r.id)).reverse()
 export function getCalendar(editions: Edition[]) {
-  if (!load().rooms.length) stock(editions[0])
+  if (!load().rooms.length) stock(editions)
   const fresh = editions.map((e) => ({ ...e, hack: (load().rooms.find((r) => r.kind === e.kind && r.starts === e.starts) ?? open(e)).id }))
   settle()
   return fresh

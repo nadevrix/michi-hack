@@ -32,10 +32,10 @@ function useTitle() {
 
 // ---------------------------------------------------------------- planets
 
-const worlds = ['sand', 'yarn', 'kibble']
+export const worlds = ['sand', 'yarn', 'kibble']
 
 /** The ship crashed. Each format is the planet where the cats got stranded. */
-function usePlanets() {
+export function usePlanets() {
   const L = useL()
   return [
     { name: L('Litterbox Prime', 'Arenero Mayor'), format: L('Daily', 'Diaria'), when: L('Every day at 00:00 UTC', 'Cada día a las 00:00 UTC'),
@@ -261,10 +261,14 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
           <>
             <button className="btn" disabled={s.busy} onClick={async () => {
               if (!s.me) return s.connect()
-              await s.act(L('Cat adopted', 'Michi adoptado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
+              if (h.kings) { // the first king of yours that can open the door
+                const king = (await chain.getMyCats(s.me)).find((c) => c.crown > 0)
+                if (!king) { location.hash = '#/shop'; return }
+                await s.act(L('The king is in', 'El rey ya entró'), 'EnterWithKing', [h.id, king.id], h.price + h.deposit)
+              } else await s.act(L('Cat adopted', 'Michi adoptado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))
               reload()
-            }}>{s.me ? L(`Adopt a cat for ${gnot(h.price + h.deposit)}`, `Adoptar un michi por ${gnot(h.price + h.deposit)}`) : (chain.PREVIEW ? L('Practice with a pretend cat', 'Practicar con un michi de mentira') : L('Connect to adopt a cat', 'Conecta para adoptar'))}</button>
-            <Cost price={h.price} step={h.step} deposit={h.deposit} />
+            }}>{s.me && h.kings ? L(`Enter with my king, ${gnot(h.deposit)} deposit`, `Entrar con mi rey, ${gnot(h.deposit)} de garantía`) : s.me ? L(`Adopt a cat for ${gnot(h.price + h.deposit)}`, `Adoptar un michi por ${gnot(h.price + h.deposit)}`) : (chain.PREVIEW ? L('Practice with a pretend cat', 'Practicar con un michi de mentira') : L('Connect to adopt a cat', 'Conecta para adoptar'))}</button>
+            {h.kings ? <p>{L('Only for champions. You need a legendary king, which stays yours, and the ticket is free.', 'Solo para campeones. Necesitas un Michi Rey, que sigue siendo tuyo, y la entrada es gratis.')}</p> : <Cost price={h.price} step={h.step} deposit={h.deposit} />}
           </>
         )}
         {(h.status === 'building' || h.status === 'judging') && <Schedule h={h} />}

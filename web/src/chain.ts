@@ -36,7 +36,7 @@ export type Hack = {
   id: number; title: string; about: string; organizer: string
   status: 'building' | 'judging' | 'finished' | 'refunding'
   price: number; basePrice: number; step: number; deposit: number; feeBps: number; pot: number
-  cats: number; projects: number; kind: number; starts: number; buildEnds: number; slot: number
+  cats: number; projects: number; kind: number; kings: boolean; starts: number; buildEnds: number; slot: number
   roundStart: number; roundEnd: number; tie: number; seats: number; ballot: number
   round: number; final: boolean; ballots: number; alive: number; champion: number; now: number
   sponsors: Sponsor[]
@@ -54,7 +54,7 @@ export type Project = {
 }
 export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
 export type Cat = {
-  id: number; hack: number; seat: number; owner: string; dna: string; project: number
+  id: number; hack: number; kind: number; seat: number; owner: string; dna: string; project: number
   judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: number
   lock: string; traits: Traits
 }
