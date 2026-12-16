@@ -190,7 +190,8 @@ export function PlanetPage({ kind, s }: { kind: number; s: Session }) {
         <strong className="pot">{gnot(price)}</strong>
         <p>{L('to adopt the first cat', 'para adoptar al primer michi')}</p>
         <div className="clock"><span>{started ? (chain.PREVIEW ? L('Closes in', 'Cierra en') : L('Open now, closes in', 'Abierta, cierra en')) : L('Starts in', 'Empieza en')}</span><b><Countdown to={started ? e.buildEnds : e.starts} /></b></div>
-        {chain.PREVIEW ? <p>{L('Adoptions open as soon as the contract is live on Gno.land.', 'Las adopciones abren en cuanto el contrato esté activo en Gno.land.')}</p> : (
+        {chain.PREVIEW ? <><button className="btn" disabled>{L('Adopt a cat, opening soon', 'Adoptar un michi, abre pronto')}</button>
+          <p>{L('Gno.land is reviewing the contract. Adoptions open as soon as it is approved.', 'Gno.land está revisando el contrato. Las adopciones abren apenas lo aprueben.')}</p></> : (
           <button className="btn" disabled={s.busy} onClick={async () => {
             if (!s.me) return s.connect()
             if (await s.act(L('Cat adopted', 'Michi adoptado'), 'Enter', [kind, e.starts], price + margin(e.step))) location.hash = '#/cats'

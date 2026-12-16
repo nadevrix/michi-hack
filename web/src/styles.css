@@ -34,7 +34,7 @@ button, input, textarea { font: inherit; color: inherit }
 }
 .btn:hover { background: var(--bean-dark); border-color: var(--bean-dark); color: #fff }
 .btn:active { transform: scale(.97) }
-.btn:disabled { background: #ffffffd9; color: #6b5475; border-color: #ffffffd9; cursor: default }
+.btn:disabled { background: #ffffffd9; color: #6b5475; border-color: #ffffffd9; cursor: default } .pass .btn:disabled { background: #e7dbe6; border-color: #c9b6cc }
 .btn.ghost { background: #fff; color: var(--bean) } .btn.ghost:hover { background: var(--blush) }
 .btn.light { background: #fff; border-color: #fff; color: var(--bean) } .btn.light:hover { background: var(--blush) }
 .btn.small { min-height: 2.5rem; padding: .3rem 1.1rem; font-size: .97rem }
