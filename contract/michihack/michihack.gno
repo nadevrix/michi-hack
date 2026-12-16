@@ -33,12 +33,17 @@ func init(cur realm) {
 }
 
 // Enter buys a cat for the edition of a format that is taking entries now,
-// opening it if this is the first one.
-func Enter(cur realm, kind int) int {
+// opening it if this is the first one. starts is the edition the buyer saw in
+// GetCalendar, so nobody pays for tomorrow's because today's just closed.
+func Enter(cur realm, kind int, starts int64) int {
 	sent := payment(cur)
 	f := mustFormat(kind)
-	if starts, _, _ := upcoming(kind, time.Now().Unix()); f.starts != starts {
-		Open(cur, kind)
+	now, _, _ := upcoming(kind, time.Now().Unix())
+	if now != starts {
+		panic("that edition is closed to new entries, look at the calendar again")
+	}
+	if f.starts != now {
+		openEdition(cur, kind)
 	}
 	return sell(cur, mustHack(f.last), sent)
 }
@@ -103,6 +108,7 @@ func Sponsor(cur realm, hackID int, name string) int {
 // to a malicious site.
 // From then on the cat can't be transferred until the hackathon ends.
 func Submit(cur realm, catID int, title, about, video, code string) int {
+	mustUser(cur)
 	c := mustOwnCat(cur, catID)
 	h := mustHack(c.hackID)
 	mustBuilding(h)
@@ -118,9 +124,6 @@ func Submit(cur realm, catID int, title, about, video, code string) int {
 	var p *project
 	if c.project >= 0 {
 		p = h.project(c.project)
-		if p.banned != "" {
-			panic("this project was disqualified")
-		}
 	} else {
 		if h.projects.Size() >= maxProjects {
 			panic("this hackathon has no room for more projects")
@@ -182,6 +185,22 @@ func mustOwnCat(cur realm, id int) *cat {
 func mustBuilding(h *hack) {
 	if h.status != building || time.Now().Unix() >= h.buildEnds {
 		panic("this hackathon is closed to new entries")
+	}
+}
+
+// mustUser makes sure a vote or a project comes straight from a wallet. Other
+// realms can hold cats, but not rent out their votes.
+func mustUser(cur realm) {
+	if !cur.Previous().IsUserCall() {
+		panic("call this directly from a wallet")
+	}
+	noCoins(cur)
+}
+
+// noCoins refuses coins sent by mistake: they would stay here forever.
+func noCoins(cur realm) {
+	if cur.Previous().IsUserCall() && len(unsafe.OriginSend()) > 0 {
+		panic("this doesn't take coins")
 	}
 }
 

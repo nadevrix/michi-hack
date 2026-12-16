@@ -27,6 +27,7 @@ func (c *cat) due(h *hack) int64 {
 // Claim sends a cat's money to its owner. Each cat is paid on its own, so one
 // wallet that can't receive coins never blocks the rest. Anyone may call it.
 func Claim(cur realm, catID int) int64 {
+	noCoins(cur)
 	c := mustCat(catID)
 	amount := c.due(mustHack(c.hackID))
 	if amount == 0 {
@@ -41,6 +42,7 @@ func Claim(cur realm, catID int) int64 {
 
 // RefundSponsor returns a contribution when the hackathon was cancelled.
 func RefundSponsor(cur realm, hackID, sponsorID int) {
+	noCoins(cur)
 	h := mustHack(hackID)
 	if h.status != refunding {
 		panic("this hackathon wasn't cancelled")
@@ -93,27 +95,10 @@ func SetAdmin(cur realm, to address) {
 	admin = to
 }
 
-// Disqualify takes a project out before the voting starts, for example because
-// it uses somebody else's video, and publishes the reason. Once votes are open
-// not even the house can touch the field. The cat stays in as a judge.
-func Disqualify(cur realm, hackID, projectID int, reason string) {
-	mustAdmin(cur)
-	h := mustHack(hackID)
-	if h.status != building {
-		panic("the voting has already started")
-	}
-	p := h.project(projectID)
-	if p.banned != "" {
-		panic("this project is already disqualified")
-	}
-	mustText("reason", reason, minNote, maxNote)
-	p.banned = reason
-	h.videos.Remove(p.video) // its real author can still enter it
-	chain.Emit("Disqualified", "hack", strconv.Itoa(h.id), "project", strconv.Itoa(p.id), "reason", reason)
-}
-
-// Hiding only affects what is displayed. It never changes votes, winners or
-// money, and the original text stays in the chain's history.
+// Hiding covers a text that shouldn't be on a page. It can't change votes,
+// winners or money. The video of a hidden project is still listed, marked as
+// hidden, so judges can always watch what they are voting on. There is no way
+// to remove a project: that would let the house choose who is left to win.
 
 func HideHack(cur realm, hackID int, hidden bool) {
 	mustAdmin(cur)

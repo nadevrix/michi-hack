@@ -14,9 +14,10 @@ import (
 type rng struct{ state uint64 }
 
 // newRng takes its seed from the block time in nanoseconds, which validators
-// fix after the transaction is signed. Callers must be direct users: a script
-// or another realm could look at the result and revert until it likes it.
-// Validators could still influence it, and the README says so.
+// fix after the transaction is signed. Callers must be wallets, so a realm
+// can't look at the result and undo it. A transaction with several messages
+// still can, and each try costs a block: calling Advance on time, as the keeper
+// does, leaves no room for that. Validators could influence it too.
 func newRng(salt string) *rng {
 	h := sha256.Sum256([]byte(strconv.FormatInt(time.Now().UnixNano(), 10) + "|" +
 		strconv.FormatInt(runtime.ChainHeight(), 10) + "|" + salt))

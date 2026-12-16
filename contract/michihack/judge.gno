@@ -24,6 +24,7 @@ import (
 // notes is empty or has one line per project, which may be empty too.
 // Runoffs take neither marks nor notes.
 func Judge(cur realm, catID int, picks, marks, notes string) {
+	mustUser(cur)
 	c := mustOwnCat(cur, catID)
 	h := mustHack(c.hackID)
 	now := time.Now().Unix()
@@ -85,9 +86,7 @@ func Judge(cur realm, catID int, picks, marks, notes string) {
 // can call it, so nothing depends on the organizer. It must be a direct call:
 // see newRng.
 func Advance(cur realm, hackID int) {
-	if !cur.Previous().IsUserCall() {
-		panic("call this directly from a wallet")
-	}
+	mustUser(cur)
 	h := mustHack(hackID)
 	now := time.Now().Unix()
 
@@ -96,16 +95,14 @@ func Advance(cur realm, hackID int) {
 		if now < h.buildEnds {
 			panic("projects can still be submitted")
 		}
-		ids := []int{}
-		h.projects.Iterate("", "", func(_ string, v any) bool {
-			if p := v.(*project); p.banned == "" {
-				ids = append(ids, p.id)
-			}
-			return false
-		})
-		if len(ids) < minProjects {
+		n := h.projects.Size()
+		if n < minProjects {
 			h.status = refunding
 			break
+		}
+		ids := make([]int, n)
+		for i := range ids {
+			ids[i] = i
 		}
 		h.status = judging
 		h.startRound(ids)
@@ -141,7 +138,7 @@ func (h *hack) startRound(ids []int) {
 	h.openBallot(ids, h.slotStart(), h.slotStart()+h.slot/2)
 }
 
-func (h *hack) slotStart() int64 { return h.buildEnds + int64(h.round-1)*h.slot }
+func (h *hack) slotStart() int64 { return h.buildEnds + h.delay + int64(h.round-1)*h.slot }
 
 // startRunoff repeats the vote among tied projects only, with less and less
 // time, inside the same slot.
@@ -155,16 +152,18 @@ func (h *hack) startRunoff(ids []int) {
 	h.openBallot(ids, from, to)
 }
 
-// openBallot sets the vote for its published hours. If the previous stage was
-// closed so late that less than half of them is left, judges get that half.
+// openBallot sets the vote for its published hours. A small delay in calling
+// Advance comes out of the voting time. After a bigger one, more than a quarter
+// of it, people are no longer waiting: the vote keeps its full length and opens
+// after as much notice, and the rest of the calendar moves with it.
 func (h *hack) openBallot(ids []int, from, to int64) {
-	least := (to - from) / 2
-	now := time.Now().Unix()
-	if from < now {
+	length := to - from
+	if now := time.Now().Unix(); now > from+length/4 {
+		h.delay += now + length - from
+		from = now + length
+		to = from + length
+	} else if now > from {
 		from = now
-	}
-	if to < now+least {
-		to = now + least
 	}
 	h.roundStart, h.roundEnd = from, to
 	h.ballot++
@@ -299,9 +298,17 @@ func (h *hack) finish(champion int) {
 
 func ballotKey(round, seat int) string { return pad(round) + "/" + pad(seat) }
 
-// eachNote visits the feedback about a project until fn returns true.
-func (h *hack) eachNote(projectID int, fn func(round, seat, marks int, text string) bool) {
-	h.notes.Iterate("", "", func(key string, v any) bool {
+// eachNote visits the feedback about a project, reading at most scan votes from
+// a key on, until fn returns true. It returns the key to go on from, or an
+// empty string at the end: in a big event one query can't read every vote.
+func (h *hack) eachNote(projectID int, from string, scan int, fn func(round, seat, marks int, text string) bool) string {
+	next, stop := "", false
+	h.notes.Iterate(from, "", func(key string, v any) bool {
+		if stop || scan == 0 {
+			next = key
+			return true
+		}
+		scan--
 		b := v.(*ballot)
 		ids := []byte(b.projects)
 		for i := 0; i < aliveCount(ids); i++ {
@@ -312,11 +319,13 @@ func (h *hack) eachNote(projectID int, fn func(round, seat, marks int, text stri
 				if b.text != "" && b.hidden&(1<<uint(i)) == 0 {
 					text = strings.Split(b.text, "\n")[i]
 				}
-				return fn(round, seat, int(b.marks[i]), text)
+				stop = fn(round, seat, int(b.marks[i]), text)
+				break
 			}
 		}
 		return false
 	})
+	return next
 }
 
 func parseMarks(s string, want int) string {

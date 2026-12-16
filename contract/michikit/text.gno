@@ -38,6 +38,18 @@ func only(s, extras string) bool {
 	return true
 }
 
+// hexPairs holds 00 to ff one after another. Looking two digits up at a time is
+// several times cheaper than working out each one.
+var hexPairs = func() string {
+	const hex = "0123456789abcdef"
+	var b strings.Builder
+	for i := 0; i < 256; i++ {
+		b.WriteByte(hex[i>>4])
+		b.WriteByte(hex[i&15])
+	}
+	return b.String()
+}()
+
 // Quote writes a JSON string in plain ASCII. Query results travel inside a Go
 // string literal, whose escapes for unusual characters aren't valid JSON, so
 // one odd title could otherwise stop every reader. It expects CleanText.
@@ -53,12 +65,10 @@ func Quote(s string) string {
 		return `"` + s + `"`
 	}
 	var b strings.Builder
-	unit := func(n rune) {
-		const hex = "0123456789abcdef"
+	unit := func(n int) {
 		b.WriteString(`\u`)
-		for shift := 12; shift >= 0; shift -= 4 {
-			b.WriteByte(hex[int(n>>uint(shift))&15])
-		}
+		b.WriteString(hexPairs[(n>>8)*2 : (n>>8)*2+2])
+		b.WriteString(hexPairs[(n&255)*2 : (n&255)*2+2])
 	}
 	b.WriteByte('"')
 	for _, r := range s {
@@ -69,11 +79,11 @@ func Quote(s string) string {
 		case r < 0x80:
 			b.WriteByte(byte(r))
 		case r < 0x10000:
-			unit(r)
+			unit(int(r))
 		default: // a surrogate pair
 			r -= 0x10000
-			unit(0xd800 + r>>10)
-			unit(0xdc00 + r&0x3ff)
+			unit(0xd800 + int(r>>10))
+			unit(0xdc00 + int(r&0x3ff))
 		}
 	}
 	b.WriteByte('"')

@@ -85,6 +85,11 @@ func upcoming(kind int, now int64) (starts, buildEnds, ends int64) {
 // Open creates the edition people can enter now and returns its id. Anyone can
 // call it, because dates and prices are already decided.
 func Open(cur realm, kind int) int {
+	noCoins(cur)
+	return openEdition(cur, kind)
+}
+
+func openEdition(cur realm, kind int) int {
 	f := mustFormat(kind)
 	starts, buildEnds, _ := upcoming(kind, time.Now().Unix())
 	if f.starts == starts {

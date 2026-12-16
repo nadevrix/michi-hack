@@ -146,9 +146,6 @@ func (h *hack) render() string {
 	h.projects.IterateByOffset(0, 100, func(_ string, v any) bool {
 		p := v.(*project)
 		b.WriteString("- " + h.projectLink(p))
-		if p.banned != "" {
-			b.WriteString(", disqualified: " + sanitize.InlineText(p.banned))
-		}
 		if p.out > 0 {
 			b.WriteString(", out in round " + itoa(p.out))
 		}
@@ -178,7 +175,7 @@ func (h *hack) renderProject(p *project) string {
 	}
 	b.WriteString("\n\nProjects can only link to YouTube and GitHub. Never type your seed phrase on any site.\n\n## Feedback\n\n")
 	n := 0
-	h.eachNote(p.id, func(_, _, _ int, text string) bool {
+	h.eachNote(p.id, "", 400, func(_, _, _ int, text string) bool {
 		if text == "" {
 			return false
 		}

@@ -6,7 +6,7 @@
 It only calls Advance, which anyone may do, so use a key with a little GNOT and
 nothing else. If it stops, anybody can press the same button on the site.
 """
-import base64, getpass, json, os, subprocess, sys, time, urllib.request
+import base64, getpass, json, os, shutil, subprocess, sys, time, urllib.request
 
 NETS = {
     "local": ("http://127.0.0.1:26657", "dev"),
@@ -19,7 +19,7 @@ NET, KEY = sys.argv[1:]
 RPC, CHAIN = NETS[NET]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = ["-home", f"{ROOT}/.local/keys"] if NET == "local" else []
-BIN = os.path.expanduser("~/.gno/bin/gnokey")
+BIN = shutil.which("gnokey") or os.path.expanduser("~/.gno/bin/gnokey")
 PASSWORD = "" if NET == "local" else getpass.getpass(f"Password of {KEY}: ")
 
 
@@ -54,8 +54,10 @@ def advance(h):
     r = subprocess.run([BIN, "maketx", "call", "-pkgpath", REALM, "-func", "Advance", "-args", str(h["id"]),
                         "-gas-fee", f"{gas // 1000}ugnot", "-gas-wanted", str(gas), "-broadcast", "-chainid", CHAIN,
                         "-remote", RPC, *HOME, "-insecure-password-stdin", KEY],
-                       input=PASSWORD + "\n", capture_output=True, text=True)
-    print(time.strftime("%H:%M:%S", time.gmtime()), "UTC", h["title"], "ok" if r.returncode == 0 else (r.stderr + r.stdout)[-400:], flush=True)
+                       input=PASSWORD + "\n", capture_output=True, text=True, timeout=90)
+    if r.returncode:
+        raise RuntimeError((r.stderr + r.stdout)[-400:])
+    log(h["title"], "moved on")
 
 
 def log(*what):
@@ -63,21 +65,31 @@ def log(*what):
 
 
 over = set()
+wait = {}  # hackathon -> (when to try again, failures in a row)
 while True:
     try:
         total = int(view("HackCount()").split("(")[1].split()[0])
     except Exception as e:  # the network comes and goes; the loop must not
         log("retrying:", e)
         total = 0
+    pause = 10
     for i in range(total):
-        if i in over:
+        again, failures = wait.get(i, (0, 0))
+        if i in over or time.time() < again:
             continue
         try:  # trouble with one hackathon must not stop the others
             h = hack(i)
             if h["status"] in ("finished", "refunding"):
                 over.add(i)
-            elif h["now"] >= (h["buildEnds"] if h["status"] == "building" else h["roundEnd"]):
-                advance(h)
+            elif h["cats"]:
+                due = h["buildEnds"] if h["status"] == "building" else h["roundEnd"]
+                if h["now"] >= due:
+                    advance(h)
+                elif h["now"] >= due - 20:
+                    pause = 1  # be the first: see newRng in draw.gno
+            wait.pop(i, None)
         except Exception as e:
-            log("hackathon", i, "retrying:", e)
-    time.sleep(10)
+            # a failed transaction still pays its fee: wait longer each time, up to an hour
+            wait[i] = (time.time() + min(3600, 20 * 2 ** failures), failures + 1)
+            log("hackathon", i, "failed", failures + 1, "times:", e)
+    time.sleep(pause)

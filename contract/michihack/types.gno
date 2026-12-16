@@ -63,6 +63,7 @@ type hack struct {
 	starts    int64 // unix seconds, like every date here
 	buildEnds int64
 	slot      int64 // time reserved for each round and its runoffs
+	delay     int64 // how much the rest of the calendar moved after an outage
 
 	status   status
 	cats     *avl.Tree // seat (padded) -> cat id (int)
@@ -113,7 +114,6 @@ type project struct {
 	video  string // YouTube id, never a link
 	code   string // "owner/name" on GitHub, or empty
 	hidden bool
-	banned string // why the house took it out before the voting, or empty
 
 	seen   int // votes in this ballot that included the project
 	points int // 3, 2 and 1 for each first, second and third place

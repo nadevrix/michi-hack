@@ -49,6 +49,7 @@ func (c *cat) lockReason() string {
 }
 
 func TransferFrom(cur realm, from, to address, catID int) {
+	noCoins(cur)
 	if why := mustCat(catID).lockReason(); why != "" {
 		panic(why)
 	}
@@ -56,9 +57,11 @@ func TransferFrom(cur realm, from, to address, catID int) {
 }
 
 func Approve(cur realm, to address, catID int) {
+	noCoins(cur)
 	must(ledger.Approve(cur.Previous().Address(), to, tokenID(catID)))
 }
 
 func SetApprovalForAll(cur realm, operator address, approved bool) {
+	noCoins(cur)
 	must(ledger.SetApprovalForAll(cur.Previous().Address(), operator, approved))
 }

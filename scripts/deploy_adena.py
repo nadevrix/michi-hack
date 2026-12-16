@@ -17,7 +17,7 @@ def packages():
     out = []
     for name, path in PACKAGES:
         folder = os.path.join(SRC, name)
-        files = [{"name": n, "body": open(os.path.join(folder, n)).read().replace("gno.land/p/michihack/michikit", PACKAGES[0][1])}
+        files = [{"name": n, "body": open(os.path.join(folder, n), encoding="utf-8").read().replace("gno.land/p/michihack/michikit", PACKAGES[0][1])}
                  for n in os.listdir(folder) if n.endswith(".gno") and not n.endswith("_test.gno")]
         files.append({"name": "gnomod.toml", "body": f'module = "{path}"\ngno = "0.9"\n'})
         out.append({"name": name, "path": path, "files": sorted(files, key=lambda f: f["name"])})

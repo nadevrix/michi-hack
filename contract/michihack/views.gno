@@ -38,7 +38,7 @@ func GetHack(id int) string {
 	h.sponsors.IterateByOffset(0, 50, func(_ string, v any) bool {
 		s := v.(*sponsor)
 		comma(&b, &first)
-		b.WriteString(`{"name":` + kit.Quote(s.name) + `,"amount":` + i64(s.amount) + `}`)
+		b.WriteString(`{"name":` + kit.Quote(s.name) + `,"amount":` + i64(s.amount) + `,"refunded":` + strconv.FormatBool(s.refunded) + `}`)
 		return false
 	})
 	b.WriteString(`]}`)
@@ -99,30 +99,31 @@ func GetAssignment(catID int) string {
 	})
 }
 
-// GetFeedback returns what judges marked and wrote about a project.
-func GetFeedback(hackID, projectID, offset, limit int) string {
+// GetFeedback returns what judges marked and wrote about a project, as
+// {"notes":[...],"next":"key"}. Ask again with that key until it comes empty.
+func GetFeedback(hackID, projectID int, from string) string {
 	h := mustHack(hackID)
-	return list(limit, func(n int, add func(string)) {
-		seen := 0
-		h.eachNote(projectID, func(round, seat, marks int, text string) bool {
-			if seen++; seen > offset {
-				add(`{"round":` + itoa(round) + `,"seat":` + itoa(seat) + `,"marks":` + itoa(marks) + `,"text":` + kit.Quote(text) + `}`)
-			}
-			return seen >= offset+n
+	next := ""
+	notes := list(100, func(n int, add func(string)) {
+		next = h.eachNote(projectID, from, 400, func(round, seat, marks int, text string) bool {
+			add(`{"round":` + itoa(round) + `,"seat":` + itoa(seat) + `,"marks":` + itoa(marks) + `,"text":` + kit.Quote(text) + `}`)
+			n--
+			return n == 0
 		})
 	})
+	return `{"notes":` + notes + `,"next":"` + next + `"}`
 }
 
 func (h *hack) projectJSON(p *project) string {
-	title, about, video, code := p.title, p.about, p.video, p.code
+	title, about := p.title, p.about
 	if p.hidden {
-		title, about, video, code = "Hidden by the house", "", "", ""
+		title, about = "Hidden by the house", ""
 	}
 	c := mustCat(p.catID)
 	return `{"id":` + itoa(p.id) + `,"cat":` + itoa(p.catID) + `,"dna":"` + strconv.FormatUint(c.dna, 10) +
 		`","title":` + kit.Quote(title) + `,"about":` + kit.Quote(about) +
-		`,"video":` + kit.Quote(video) + `,"code":` + kit.Quote(code) +
-		`,"banned":` + kit.Quote(p.banned) + `,"out":` + itoa(p.out) + `,"score":` + itoa(p.score) +
+		`,"video":` + kit.Quote(p.video) + `,"code":` + kit.Quote(p.code) +
+		`,"hidden":` + strconv.FormatBool(p.hidden) + `,"out":` + itoa(p.out) + `,"score":` + itoa(p.score) +
 		`,"prize":` + i64(c.prize) + `,"champion":` + strconv.FormatBool(p.id == h.champion) + `}`
 }
 

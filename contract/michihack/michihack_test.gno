@@ -39,7 +39,9 @@ func open(cur realm) int {
 func buy(cur realm, h, n int) int {
 	testing.SetRealm(testing.NewUserRealm(user(n)))
 	pay(mustHack(h).priceNow() + gnotUnit)
-	return BuyCat(cross(cur), h)
+	id := BuyCat(cross(cur), h)
+	testing.SetOriginSend(chain.Coins{})
+	return id
 }
 
 func enter(cur realm, c, n int) int {
@@ -58,10 +60,28 @@ func fill(cur realm, n int) (int, []int) {
 	return h, ids
 }
 
+// wait lets the chain's clock, five seconds per block, reach a time.
+func wait(until int64) {
+	if left := until - time.Now().Unix(); left > 0 {
+		testing.SkipHeights((left + 4) / 5)
+	}
+}
+
+// next waits for the closing hour, moves the hackathon on and waits again for
+// the vote to open.
 func next(cur realm, h int) {
-	testing.SkipHeights(200) // 1000 seconds
+	x := mustHack(h)
+	if x.status == building {
+		wait(x.buildEnds)
+	} else {
+		wait(x.roundEnd)
+	}
 	testing.SetRealm(testing.NewUserRealm(user(0)))
+	testing.SetOriginSend(chain.Coins{})
 	Advance(cross(cur), h)
+	if x.status == judging {
+		wait(x.roundStart)
+	}
 }
 
 // endRound closes the round and whatever runoffs it needs, without extra votes.
@@ -131,6 +151,7 @@ func TestFullHackathon(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(house))
 	pay(50 * gnotUnit)
 	Sponsor(cross(cur), h, "Cat Food Inc")
+	testing.SetOriginSend(chain.Coins{})
 
 	// 30 cats at 1, 1.1, 1.2... plus the sponsor
 	uassert.Equal(t, int64(30*gnotUnit+435*gnotUnit/10+50*gnotUnit), mustHack(h).pot)
@@ -373,9 +394,20 @@ func TestHoursAreFixed(cur realm, t *testing.T) {
 	x.startRound(ids)
 	hours(800, 1200)
 
-	x = &hack{buildEnds: now - 350, slot: 800, cats: newTree()}
+	x = &hack{buildEnds: now - 90, slot: 800, cats: newTree()}
 	x.startRound(ids)
-	uassert.Equal(t, now+200, x.roundEnd, "closed very late, judges still get half of the time")
+	uassert.Equal(t, now, x.roundStart, "a small delay comes out of the vote")
+	uassert.Equal(t, now+310, x.roundEnd)
+
+	x = &hack{buildEnds: now - 5*day, slot: 800, cats: newTree()}
+	x.startRound(ids)
+	uassert.Equal(t, now+400, x.roundStart, "after an outage there is as much notice as voting")
+	uassert.Equal(t, now+800, x.roundEnd, "and the vote is complete")
+	x.startRunoff(ids)
+	uassert.Equal(t, now+800, x.roundStart, "the rest follows as usual")
+	uassert.Equal(t, now+1000, x.roundEnd)
+	x.startRound(ids)
+	uassert.Equal(t, now+1200, x.roundStart)
 }
 
 func TestCalendar(cur realm, t *testing.T) {
@@ -404,14 +436,18 @@ func TestCalendar(cur realm, t *testing.T) {
 func TestEditions(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(user(1)))
 	pay(5 * gnotUnit)
-	c := mustCat(Enter(cross(cur), weekly)) // the first one opens it
+	starts, _, _ := upcoming(weekly, time.Now().Unix())
+	uassert.AbortsContains(t, cur, "that edition is closed", func() { Enter(cross(cur), weekly, starts-7*day) })
+	c := mustCat(Enter(cross(cur), weekly, starts)) // the first one opens it
+	testing.SetOriginSend(chain.Coins{})
 	x := mustHack(c.hackID)
 	uassert.Equal(t, "Weekly #1", x.title)
 	uassert.Equal(t, 2*gnotUnit, x.pot)
 	uassert.AbortsWithMessage(t, cur, "this edition is already open", func() { Open(cross(cur), weekly) })
 	testing.SetRealm(testing.NewUserRealm(user(2)))
 	pay(5 * gnotUnit)
-	uassert.Equal(t, x.id, mustCat(Enter(cross(cur), weekly)).hackID)
+	uassert.Equal(t, x.id, mustCat(Enter(cross(cur), weekly, starts)).hackID)
+	testing.SetOriginSend(chain.Coins{})
 	uassert.AbortsWithMessage(t, cur, "the formats are 0 daily, 1 weekly and 2 monthly", func() { Open(cross(cur), 3) })
 	uassert.AbortsWithMessage(t, cur, "only the house can do this", func() {
 		CreateHack(cross(cur), "Their hack", "Opened by somebody else", 0, 0, gnotUnit, time.Now().Unix()+600, 600)
@@ -440,6 +476,7 @@ func TestTooFewProjectsRefundsEveryone(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(house))
 	pay(5 * gnotUnit)
 	s := Sponsor(cross(cur), h, "Cat Food Inc")
+	testing.SetOriginSend(chain.Coins{})
 	uassert.AbortsWithMessage(t, cur, "this hackathon wasn't cancelled", func() { RefundSponsor(cross(cur), h, s) })
 
 	next(cur, h)
@@ -479,6 +516,7 @@ func TestPayments(cur realm, t *testing.T) {
 	had := balance(user(1))
 	pay(5 * gnotUnit)
 	BuyCat(cross(cur), h)
+	testing.SetOriginSend(chain.Coins{})
 	uassert.Equal(t, had+3*gnotUnit, balance(user(1)), "the extra comes back")
 }
 
@@ -559,7 +597,8 @@ func TestHouse(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "nothing to withdraw", func() { WithdrawFee(cross(cur), h) })
 
 	HideProject(cross(cur), h, 0, true)
-	uassert.False(t, strings.Contains(GetProject(h, 0), "someone/"))
+	uassert.False(t, strings.Contains(GetProject(h, 0), "Something useful"))
+	uassert.True(t, strings.Contains(GetProject(h, 0), `"hidden":true`))
 	uassert.Equal(t, x.champion, mustHack(h).champion, "hiding never changes the winner")
 	SetFee(cross(cur), 0)
 }
@@ -651,17 +690,16 @@ func TestFeedback(cur realm, t *testing.T) {
 	})
 	Judge(cross(cur), c.id, best(a), strings.Join(marks, ","), strings.Join(lines, "\n"))
 	for i, id := range a {
-		want := `[{"round":1,"seat":0,"marks":` + marks[i] + `,"text":"` + lines[i] + `"}]`
-		uassert.Equal(t, want, GetFeedback(h, id, 0, 10), "each project gets its own line")
+		want := `{"notes":[{"round":1,"seat":0,"marks":` + marks[i] + `,"text":"` + lines[i] + `"}],"next":""}`
+		uassert.Equal(t, want, GetFeedback(h, id, ""), "each project gets its own line")
 	}
-	uassert.Equal(t, "[]", GetFeedback(h, a[0], 1, 10))
 
 	testing.SetRealm(testing.NewUserRealm(house))
 	HideNote(cross(cur), h, a[1], 1, 0, true)
-	uassert.True(t, strings.Contains(GetFeedback(h, a[1], 0, 10), `"marks":62,"text":""`), "hiding removes the words, not the marks")
-	uassert.True(t, strings.Contains(GetFeedback(h, a[0], 0, 10), "Feedback for"), "the other lines stay visible")
+	uassert.True(t, strings.Contains(GetFeedback(h, a[1], ""), `"marks":62,"text":""`), "hiding removes the words, not the marks")
+	uassert.True(t, strings.Contains(GetFeedback(h, a[0], ""), "Feedback for"), "the other lines stay visible")
 	HideNote(cross(cur), h, a[1], 1, 0, false)
-	uassert.True(t, strings.Contains(GetFeedback(h, a[1], 0, 10), "Feedback for"))
+	uassert.True(t, strings.Contains(GetFeedback(h, a[1], ""), "Feedback for"))
 }
 
 func TestNoVideoTwice(cur realm, t *testing.T) {
@@ -679,40 +717,47 @@ func TestNoVideoTwice(cur realm, t *testing.T) {
 	Submit(cross(cur), b, "The same one", "Something useful for everyone", video(1), "") // free again
 }
 
-func TestDisqualify(cur realm, t *testing.T) {
-	before := balance(vault())
+// The house can cover a text at any time. It must not decide who can win.
+func TestHouseCantPickTheWinner(cur realm, t *testing.T) {
 	h, ids := fill(cur, 4)
 	admin = house
-	testing.SetRealm(testing.NewUserRealm(user(1)))
-	uassert.AbortsWithMessage(t, cur, "only the house can do this", func() { Disqualify(cross(cur), h, 2, "I don't like it") })
 	testing.SetRealm(testing.NewUserRealm(house))
-	Disqualify(cross(cur), h, 2, "This video belongs to project 3")
-	uassert.True(t, strings.Contains(GetProject(h, 2), `"banned":"This video belongs to project 3"`))
-	uassert.AbortsWithMessage(t, cur, "this project was disqualified", func() { enter(cur, ids[2], 2) })
-
+	HideProject(cross(cur), h, 2, true)
 	next(cur, h)
-	x := mustHack(h)
-	uassert.Equal(t, 3, aliveCount(x.finalists))
-	uassert.False(t, contains(x.assignment(mustCat(ids[0])), 2))
-	testing.SetRealm(testing.NewUserRealm(house))
-	uassert.AbortsWithMessage(t, cur, "the voting has already started", func() { Disqualify(cross(cur), h, 1, "Too late for this") })
-	for i, c := range ids { // the cat of the disqualified project still judges
-		vote(cur, c, i)
+	a := GetAssignment(ids[0])
+	uassert.True(t, strings.Contains(a, `"title":"Hidden by the house"`))
+	uassert.True(t, strings.Contains(a, video(2)), "judges can still watch it")
+	for i, c := range ids {
+		testing.SetRealm(testing.NewUserRealm(user(i)))
+		testing.SetOriginSend(chain.Coins{})
+		picks := []string{"2,1,3", "2,0,3", "0,1,3", "2,1,0"}[i]
+		Judge(cross(cur), c, picks, marksFor(3), "")
 	}
 	endRound(cur, h)
-	uassert.Equal(t, "finished", x.status.String())
-	uassert.Equal(t, int64(0), mustCat(ids[2]).prize)
-	uassert.Equal(t, x.deposit, mustCat(ids[2]).due(x))
-	for _, c := range ids {
-		Claim(cross(cur), c)
-	}
-	uassert.Equal(t, before, balance(vault()))
+	uassert.Equal(t, 2, mustHack(h).champion)
+}
 
-	h, _ = fill(cur, 3) // one less is not enough for a hackathon
-	testing.SetRealm(testing.NewUserRealm(house))
-	Disqualify(cross(cur), h, 0, "This video belongs to somebody")
-	next(cur, h)
-	uassert.Equal(t, "refunding", mustHack(h).status.String())
+func TestCoinsSentByMistakeAreRefused(cur realm, t *testing.T) {
+	h, ids := fill(cur, 3)
+	testing.SetRealm(testing.NewUserRealm(user(0)))
+	pay(7 * gnotUnit)
+	refused := func(fn func()) { uassert.AbortsWithMessage(t, cur, "this doesn't take coins", fn) }
+	refused(func() { Submit(cross(cur), ids[0], "Title", "Something useful for everyone", video(50), "") })
+	refused(func() { Judge(cross(cur), ids[0], "1,2", "", "") })
+	refused(func() { Advance(cross(cur), h) })
+	refused(func() { Claim(cross(cur), ids[0]) })
+	refused(func() { Open(cross(cur), daily) })
+	refused(func() { TransferFrom(cross(cur), user(0), user(9), ids[0]) })
+	testing.SetOriginSend(chain.Coins{})
+}
+
+func TestRealmsCantRentVotes(cur realm, t *testing.T) {
+	_, ids := fill(cur, 3)
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/evil/wrapper"))
+	uassert.AbortsWithMessage(t, cur, "call this directly from a wallet", func() { Judge(cross(cur), ids[0], "1,2", "", "") })
+	uassert.AbortsWithMessage(t, cur, "call this directly from a wallet", func() {
+		Submit(cross(cur), ids[0], "Title", "Something useful for everyone", video(50), "")
+	})
 }
 
 func TestNoTwoCatsLookAlike(cur realm, t *testing.T) {
