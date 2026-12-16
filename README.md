@@ -45,6 +45,10 @@ Rounds start every 2, 4 and 24 hours from the moment entries close, so there is 
 
 When a hackathon ends, the cat is a collectible. Its owner can wear it as a skin or sell it in the shop. The cat stays in the owner's wallet until somebody pays the exact price, and all of it goes to the seller. Skins are looks only: no cat votes more than another.
 
+### Hackathons of champions
+
+The house can open one that only kings enter. The king stays with its owner and opens the door once, the ticket is free, and sponsors put the prize.
+
 ### Ties
 
 Projects clearly above the cut go on and those clearly below are out. Only the ones tied on the line play a runoff for the seats left, without voting themselves, with less time each round. The same decides first place. If the third runoff is still level, the order is: more first places, better last group round, earlier submission. There is always exactly one champion.

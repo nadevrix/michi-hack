@@ -885,6 +885,16 @@ func TestHackathonOfKings(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "this one is open to everybody, buy a cat", func() { EnterWithKing(cross(cur), first, ids[4]) })
 	testing.SetOriginSend(chain.Coins{})
 
+	uassert.True(t, KingUsed(h, ids[0]))
+	uassert.False(t, KingUsed(first, ids[0]))
+	uassert.True(t, strings.Contains(GetCat(ids[0]), `"duels":1`), "shops can see it was used")
+	testing.SetRealm(testing.NewUserRealm(house))
+	testing.SetOriginSend(chain.Coins{chain.NewCoin(denom, 50*gnotUnit)})
+	uassert.AbortsWithMessage(t, cur, "this doesn't take coins", func() {
+		CreateKingsHack(cross(cur), "Lost prize", "The prize goes through Sponsor", gnotUnit, time.Now().Unix()+600, 600)
+	})
+	testing.SetOriginSend(chain.Coins{})
+
 	// neither the seat nor a borrowed king lets a friend in
 	testing.SetRealm(testing.NewUserRealm(user(0)))
 	uassert.AbortsWithMessage(t, cur, "a seat among kings can't change hands", func() { TransferFrom(cross(cur), user(0), user(9), seats[0]) })

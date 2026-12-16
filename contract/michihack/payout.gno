@@ -65,6 +65,7 @@ func mustAdmin(cur realm) {
 	if cur.Previous().Address() != admin {
 		panic("only the house can do this")
 	}
+	noCoins(cur)
 }
 
 // SetFee changes the house share for hackathons created from now on.

@@ -262,7 +262,8 @@ export function HackPage({ id, s }: { id: number; s: Session }) {
             <button className="btn" disabled={s.busy} onClick={async () => {
               if (!s.me) return s.connect()
               if (h.kings) { // the first king of yours that can open the door
-                const king = (await chain.getMyCats(s.me)).find((c) => c.crown > 0)
+                let king: Cat | undefined
+                for (const c of await chain.getMyCats(s.me)) if (!king && c.crown > 0 && !(await chain.kingUsed(h.id, c.id))) king = c
                 if (!king) { location.hash = '#/shop'; return }
                 await s.act(L('The king is in', 'El rey ya entró'), 'EnterWithKing', [h.id, king.id], h.price + h.deposit)
               } else await s.act(L('Cat adopted', 'Michi adoptado'), 'BuyCat', [h.id], h.price + h.deposit + margin(h.step))

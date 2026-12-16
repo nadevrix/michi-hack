@@ -55,7 +55,7 @@ export type Project = {
 export type Traits = { fur: number; eyes: number; iris: number; antennae: number; horns: number; tentacles: number; sky: number }
 export type Cat = {
   id: number; hack: number; kind: number; seat: number; owner: string; dna: string; project: number
-  judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: number
+  judged: number; voted: number; prize: number; due: number; claimed: boolean; crown: number; status?: Hack['status']
   lock: string; traits: Traits
 }
 export type Note = { round: number; seat: number; marks: number; text: string }
@@ -158,6 +158,8 @@ export async function getOffers(): Promise<Offer[]> {
   return all
 }
 export const getCat = async (id: number) => (PREVIEW ? practice.getCat(id) : json<Cat>(`GetCat(${id})`))
+/** Each king opens the door of a hackathon of champions once. */
+export const kingUsed = async (hack: number, king: number) => !PREVIEW && /true/.test(await evaluate(`KingUsed(${hack},${king})`))
 /** The cat a wallet chose to be seen as, if it still owns it. */
 export async function getSkin(owner: string): Promise<Cat | undefined> {
   if (PREVIEW) return practice.getSkin(owner)

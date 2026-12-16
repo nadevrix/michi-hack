@@ -68,14 +68,23 @@ func EnterWithKing(cur realm, hackID, kingID int) int {
 	if h.kings == nil {
 		panic("this one is open to everybody, buy a cat")
 	}
-	if king := mustOwnCat(cur, kingID); king.crown == 0 {
+	king := mustOwnCat(cur, kingID)
+	if king.crown == 0 {
 		panic("this cat never won a hackathon")
 	}
 	if h.kings.Has(pad(kingID)) {
 		panic("this king already entered")
 	}
 	h.kings.Set(pad(kingID), true)
+	king.duels++
 	return sell(cur, h, sent)
+}
+
+// KingUsed tells whether a king already opened the door of a hackathon of
+// champions. Look before buying one to get in.
+func KingUsed(hackID, kingID int) bool {
+	h := mustHack(hackID)
+	return h.kings != nil && h.kings.Has(pad(kingID))
 }
 
 func sell(cur realm, h *hack, sent int64) int {

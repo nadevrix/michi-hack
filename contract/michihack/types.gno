@@ -104,6 +104,7 @@ type cat struct {
 	judged  int // consecutive rounds voted, starting from the first
 	voted   int // last ballot voted
 	moves   int // times it changed hands, so shops can tell an old offer
+	duels   int // hackathons of champions it opened, for the same reason
 	prize   int64
 	claimed bool
 	crown   int // 0, or the metal of a champion: bronze, silver or gold
