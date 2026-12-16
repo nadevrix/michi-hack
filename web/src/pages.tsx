@@ -120,6 +120,7 @@ export function Home() {
 
       {data && data.past.length > 0 && <section className="wrap flights">
         <h2>{L('Other flights', 'Otros vuelos')}</h2>
+        {chain.PREVIEW && <p className="lead">{L('Invented for practice, so you can see how one ends. Nothing here is on the chain.', 'Inventados para practicar, así ves cómo termina uno. Nada de esto está en la cadena.')}</p>}
         <Board hacks={data.past} /></section>}
     </>
   )

@@ -96,7 +96,7 @@ python3 scripts/seed.py           # sample hackathons, takes about 10 minutes
 (cd web && pnpm install && pnpm dev)
 ```
 
-To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a `gnokey` key, `scripts/deploy.sh`. The site reads its network from `web/.env.production`, which you write from `web/.env.example`. A build without `VITE_REALM` is the practice mode alone.
+To publish with the Adena wallet, run `python3 scripts/deploy_adena.py`; with a `gnokey` key, `scripts/deploy.sh`. The site reads its network from `web/.env.production`, which is mainnet as published. For another network, set the variables of `web/.env.example` in the environment when you build. A build without `VITE_REALM` is the practice mode alone.
 
 ## Design decisions
 
