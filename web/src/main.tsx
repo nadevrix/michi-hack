@@ -67,7 +67,7 @@ function App({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         <a className="brand" href="#/"><Logo />Michi Hack</a>
         <nav>{links.map(([to, text]) => <a key={to} href={`#/${to}`} aria-current={page === to || (!to && (page === 'hack' || page === 'planet')) ? 'page' : undefined}>{text}</a>)}</nav>
         <button className="lang" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={L('Cambiar a español', 'Switch to English')}>{lang === 'en' ? 'ES' : 'EN'}</button>
-        {!chain.PREVIEW && <button className="btn small" onClick={s.connect} title={me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
+        {!chain.PREVIEW && <button className={`btn small ${me ? 'ghost' : ''}`} onClick={s.connect} title={me}>{me ? chain.short(me) : L('Connect', 'Conectar')}</button>}
       </div></header>
 
       <main>

@@ -65,7 +65,7 @@ async function evaluate(expr: string): Promise<string> {
     }),
   })
   const base = (await res.json()).result?.response?.ResponseBase
-  if (!base?.Data) throw new Error(base?.Log?.split('\n')[0] || 'The network did not answer')
+  if (!base?.Data) throw new Error(base?.Log?.match(/panic: ([^\n]+)/)?.[1] ?? base?.Log?.split('\n')[0] ?? 'The network did not answer')
   return new TextDecoder().decode(Uint8Array.from(atob(base.Data), (c) => c.charCodeAt(0)))
 }
 
